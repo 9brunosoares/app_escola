@@ -1,10 +1,10 @@
-# Horários da escola
+# Entre Aulas
 
 Prévia publicada: https://9brunosoares.github.io/app_escola/
 
 O aplicativo usa JavaScript e um solucionador HiGHS em WebAssembly, executado em Worker para manter a interface responsiva. O motor confere cobertura das turmas, cargas, disponibilidade, atividades fixas e aulas fixadas. Uma proposta só pode ser aplicada após auditoria independente. A busca tem tempo limitado; nem sempre prova o ótimo. As hipóteses da escola precisam ser confirmadas.
 
-A publicação começa com dados fictícios. Os documentos e dados reais em `.private/` não são publicados. O planejamento fica salvo no navegador; importar/exportar permite transportar uma cópia.
+A publicação inclui os dados de planejamento extraídos dos horários enviados, conforme solicitado para preencher a ferramenta. O arquivo src/school-seed.json contém somente a referência normalizada; os documentos originais, análises privadas e credenciais de `.private/` não são publicados. As disponibilidades e os relógios são provisórios e as matérias ainda precisam ser informadas. O início tem quatro cards: Professores, Turmas, Aulas por turma e Rotina da escola. A geração passa por conferência, busca e comparação antes de aplicar. O resultado mostra janelas restantes, minutos de espera, aulas previstas e efeitos individuais. O planejamento fica salvo no navegador; importar/exportar permite transportar uma cópia.
 
 Decisão de produto: uma organizadora com acesso Google; professores apenas consultam o horário aprovado por link. Firebase foi escolhido para sincronização e compartilhamento, mas **a integração ainda não está implementada nem ativada**. O ambiente oficial Firebase apresentou timeout na configuração. Não há login ou sincronização em nuvem nesta versão.
 

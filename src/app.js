@@ -3,10 +3,11 @@ import { groupAt, moveGroup } from './optimizer.js';
 import { linkedTeacherRecords, teacherInShift, teacherMatchesQuery } from './identities.js';
 import { renderLoadEditor, loadAction, loadChange, loadSubmit } from './load-editor.js';
 import { renderGenerationReport } from './generator-ui.js';
+import {homePage, classesPage, teacherDetails, icon as mark, schoolBoard} from './experience.js';
 
 const root = document.querySelector('#app');
 let workspace, toastTimer, saveIssue=false;
-const ui = { page:'schedule', shift:'tarde', teacher:null, mode:'teacher', turma:'', day:0, reference:false, query:'' };
+const ui = { page:'home', shift:'tarde', teacher:null, mode:'teacher', turma:'', day:0, reference:false, query:'' };
 const svg = (name, size=20) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${{
   calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18M7 15h3m4 0h3M7 18h3"/>',
   people:'<circle cx="9" cy="8" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2m2-16a3 3 0 0 1 0 6m2 10v-2a6 6 0 0 0-2-4"/>',
@@ -47,17 +48,17 @@ function identityLinks(teacher) {
   if(!teacher || (records.length<2 && (!teacher.sourceLabel || teacher.sourceLabel===teacher.label)))return '';
   return `<div class="identity-links">${records.length>1?`<span>Turnos associados</span><div>${records.map(record=>`<button type="button" class="text-button" data-action="identity-shift" data-id="${esc(record.shift.id)}" data-teacher="${esc(record.teacher.id)}" ${record.shift.id===ui.shift?'aria-current="true"':''}>${esc(record.shift.label)}</button>`).join('')}</div>`:''}${teacher.sourceLabel&&teacher.sourceLabel!==teacher.label?`<small>Nome no documento: ${esc(teacher.sourceLabel)}</small>`:''}</div>`;
 }
-const pages = {schedule:'horarios',teachers:'professores',loads:'cargas',rules:'regras'};
+const pages = {home:'inicio',classes:'turmas',schedule:'horarios',teachers:'professores',loads:'cargas',rules:'regras'};
 function routeUrl() {
   const parameters=new URLSearchParams({turno:ui.shift,professor:ui.teacher||'',visao:ui.mode,turma:ui.turma,dia:String(ui.day),referencia:ui.reference?'1':'0'});
   return `#${pages[ui.page]}?${parameters}`;
 }
 function readRoute() {
   const [page,query='']=location.hash.slice(1).split('?');
-  ui.page=Object.keys(pages).find(key=>pages[key]===page)||'schedule';
+  ui.page=Object.keys(pages).find(key=>pages[key]===page)||'home';
   const parameters=new URLSearchParams(query);
   ui.shift=parameters.get('turno')||ui.shift;ui.teacher=parameters.get('professor')||ui.teacher;
-  ui.mode=parameters.get('visao')==='class'?'class':'teacher';ui.turma=parameters.get('turma')||'';
+  ui.mode=['class','school'].includes(parameters.get('visao'))?parameters.get('visao'):'teacher';ui.turma=parameters.get('turma')||'';
   ui.day=Math.max(0,Math.min(4,Number(parameters.get('dia'))||0));ui.reference=parameters.get('referencia')==='1';
 }
 function navigate(update) { update();normalizeSelection();history.pushState(null,'',routeUrl());render(); }
@@ -73,16 +74,12 @@ function nav() {
   return [['schedule','calendar','Horários'],['teachers','people','Professores'],['loads','grid','Cargas de aula'],['rules','rules','Regras']].map(([page,icon,text])=>`<button type="button" data-action="page" data-page="${page}" class="nav-item ${ui.page===page?'active':''}" ${ui.page===page?'aria-current="page"':''}>${svg(icon)}<span>${text}</span>${page==='rules'?`<span class="nav-count">${pendingCount(workspace.draft)}</span>`:''}</button>`).join('');
 }
 function header() {
-  const names={schedule:'Planejamento de horários',teachers:'Disponibilidade dos professores',loads:'Cargas de aula e turmas',rules:'Regras e pendências'};
-  return `<aside class="sidebar"><a class="brand" href="#" aria-label="Horários da escola, início"><img src="./icon.svg" alt="" width="40" height="40"><span>Horários<span>DA ESCOLA</span></span></a><div class="sidebar-caption">ORGANIZAÇÃO ESCOLAR</div><nav aria-label="Navegação principal">${nav()}</nav><div class="sidebar-bottom"><div class="reference-tag">${svg('calendar')}<span>Referência de 2026<small>Planejamento em construção</small></span></div><button type="button" class="nav-item" data-action="import">${svg('upload')}<span>Importar planejamento</span></button><p>Dados salvos neste navegador.<br>Exporte uma cópia para guardar.</p></div></aside>
-  <div class="main-shell"><header class="topbar"><span>Escola <span class="divider">/</span> Planejamento</span><span class="local-state">${svg(saveIssue?'info':'check',16)}${saveIssue?'Alterações em memória':'Rascunho local'}<span class="avatar small">ES</span></span></header>
-  <main id="main"><div class="page-heading"><div><div class="eyebrow">PLANEJAMENTO DA SEMANA</div><h1>${names[ui.page]}</h1><p>${ui.page==='schedule'?'Consulte as aulas, revise disponibilidades e experimente novos encaixes.':ui.page==='teachers'?'Uma visão da jornada e dos dias disponíveis de cada professor.':ui.page==='loads'?'Cadastre as cargas, a grade das turmas e os professores.':'Premissas editáveis para avançar enquanto os detalhes são confirmados.'}</p></div><div class="heading-actions"><button type="button" class="button secondary import-button" data-action="import" aria-label="Importar arquivo">${svg('upload')}</button><button type="button" class="button secondary export-button" data-action="export" aria-label="Exportar planejamento">${svg('download')}<span>Exportar</span></button>${ui.page==='schedule'?`<button type="button" class="button primary" data-action="generate">${svg('spark')}<span>Gerar horários</span></button>`:''}</div></div>
-  ${ui.page==='schedule'?renderGenerationReport(workspace):''}
-  ${workspace.draft.demo&&ui.page!=='schedule'?'<div class="notice demo"><strong>Dados de demonstração</strong><span>Pessoas e horários fictícios. Importe o planejamento para consultar a escola.</span></div>':''}
-  ${ui.page!=='rules'&&ui.page!=='schedule'?`<div class="notice"><span class="notice-icon">${svg('info')}</span><div><strong>Premissas em revisão</strong><span>Horários reais, legenda e disponibilidade aguardam confirmação. Os encaixes são provisórios.</span></div><button type="button" data-action="page" data-page="rules">Revisar premissas</button></div>`:''}
-  ${ui.page!=='rules'?`<div class="shift-bar"><div class="segmented" role="group" aria-label="Turno">${currentPlan().shifts.map(s=>`<button type="button" data-action="shift" data-id="${esc(s.id)}" aria-pressed="${s.id===ui.shift}" class="${s.id===ui.shift?'active':''}">${esc(s.label)}<span>${s.teachers.length}</span></button>`).join('')}</div><span class="source-caption">${esc(currentPlan().sourcePeriod || 'Referência importada')}</span></div>`:''}`;
+  const names={home:'Início',schedule:'Sua grade escolar',teachers:'Professores',classes:'Turmas',loads:'Aulas por turma',rules:'Rotina da escola'};
+  return `<div class="app-shell"><header class="app-header"><button class="brand" data-action="page" data-page="home" aria-label="Entre Aulas, início"><img src="./icon.svg" width="42" height="42" alt=""><span>entre<span class="brand-light">aulas</span><small>O TEMPO DE ENSINAR, BEM CUIDADO.</small></span></button><div class="header-end"><span class="save-indicator"><i></i>${saveIssue?'Faça uma cópia':'Salvo neste aparelho'}</span><button class="button secondary" data-action="page" data-page="schedule">Ver grade ${mark('arrow',18)}</button><button class="more-button" data-action="tools" aria-label="Cópias e arquivos">···</button></div></header><main id="main" class="${ui.page==='home'?'home-main':'module-main'}">
+  ${ui.page==='home'?'':`<div class="module-heading"><button class="back-home" data-action="page" data-page="home">← Voltar ao início</button><div class="module-title"><div><span class="eyebrow">${ui.page==='schedule'?'RESULTADO E CONSULTA':'SEU PLANEJAMENTO'}</span><h1>${names[ui.page]}</h1><p>${ui.page==='teachers'?'Cada pessoa tem sua rotina. Vamos respeitar a de cada professor.':ui.page==='classes'?'O lugar de cada turma na semana da escola.':ui.page==='loads'?'Quem ensina, o que ensina e quantas vezes na semana.':ui.page==='rules'?'Os combinados que fazem a semana funcionar.':'Confira as janelas e consulte a distribuição das aulas.'}</p></div>${ui.page==='teachers'?'<button class="button primary" data-action="new-teacher">+ Adicionar professor</button>':''}</div></div>`}
+  ${!['home','rules'].includes(ui.page)?`<div class="shift-bar"><div class="segmented" role="group" aria-label="Turno">${currentPlan().shifts.map(s=>`<button data-action="shift" data-id="${esc(s.id)}" class="${s.id===ui.shift?'active':''}" aria-pressed="${s.id===ui.shift}">${esc(s.label)}</button>`).join('')}</div><span class="source-chip">${workspace.draft.demo?'Exemplo fictício':'Referência importada · a confirmar'}</span></div>`:''}`;
 }
-function footer() { return `</main><footer class="page-footer"><span>Horários da escola</span><span>${hasChanges()?'Rascunho com alterações':'Referência preservada'} · ${saveIssue?'Exporte para guardar':'Salvo neste navegador'}</span></footer></div><nav class="mobile-nav" aria-label="Navegação no celular">${nav()}</nav><input type="file" id="import-file" accept="application/json,.json" hidden>`; }
+function footer(){return `</main><footer class="app-footer"><span>${mark('leaf',18)} Entre Aulas <i>Um bom horário faz diferença.</i></span><span>Planejamento em revisão · ${saveIssue?'Exporte uma cópia':'Dados neste aparelho'}</span></footer><input type="file" id="import-file" accept="application/json,.json" hidden></div>`;}
 
 function kpis() {
   const shift=currentShift(), value=stats(shift,currentPlan());
@@ -95,7 +92,7 @@ function kpis() {
 }
 function teacherOptions() { return currentShift().teachers.map(t=>`<option value="${esc(t.id)}" ${t.id===ui.teacher?'selected':''}>${esc(label(t.label))}</option>`).join(''); }
 function selector() {
-  return `<div class="board-tools"><div class="segmented compact" role="group" aria-label="Visualização"><button type="button" data-action="mode" data-mode="teacher" class="${ui.mode==='teacher'?'active':''}" aria-pressed="${ui.mode==='teacher'}">Por professor</button><button type="button" data-action="mode" data-mode="class" class="${ui.mode==='class'?'active':''}" aria-pressed="${ui.mode==='class'}">Por turma</button></div><label class="select-label"><span class="sr-only">${ui.mode==='teacher'?'Professor':'Turma'}</span><select data-change="${ui.mode==='teacher'?'teacher':'class'}">${ui.mode==='teacher'?teacherOptions():classNames(currentShift(),currentPlan()).map(t=>`<option ${t===ui.turma?'selected':''}>${esc(t)}</option>`).join('')}</select></label><button type="button" class="text-button reference-toggle" data-action="reference">${svg('calendar',17)}${ui.reference?'Ver horário em edição':'Ver horário original'}</button></div>`;
+  return `<div class="board-tools"><div class="segmented compact" role="group" aria-label="Visualização"><button type="button" data-action="mode" data-mode="school">Turno completo</button><button type="button" data-action="mode" data-mode="teacher" class="${ui.mode==='teacher'?'active':''}" aria-pressed="${ui.mode==='teacher'}">Por professor</button><button type="button" data-action="mode" data-mode="class" class="${ui.mode==='class'?'active':''}" aria-pressed="${ui.mode==='class'}">Por turma</button></div><label class="select-label"><span class="sr-only">${ui.mode==='teacher'?'Professor':'Turma'}</span><select data-change="${ui.mode==='teacher'?'teacher':'class'}">${ui.mode==='teacher'?teacherOptions():classNames(currentShift(),currentPlan()).map(t=>`<option ${t===ui.turma?'selected':''}>${esc(t)}</option>`).join('')}</select></label><button type="button" class="text-button reference-toggle" data-action="reference">${svg('calendar',17)}${ui.reference?'Ver horário em edição':'Ver horário original'}</button></div>`;
 }
 function cell(day,slot) {
   const shift=currentShift();
@@ -111,7 +108,8 @@ function cell(day,slot) {
 }
 function schedule() {
   const shift=currentShift(), teacher=selectedTeacher();
-  return `${kpis()}<section class="panel board"><div class="panel-heading"><div><h2>Grade semanal</h2><p>${ui.reference?'Horário original · consulta':ui.mode==='teacher'&&teacher?esc(label(teacher.label)):'Acompanhamento das turmas'}</p></div><span class="pill ${ui.reference?'':'green'}">${ui.reference?'Original':workspace.generationReport?.signature===JSON.stringify(workspace.draft)?'Proposta aplicada':'Horário em edição'}</span></div>${selector()}
+  if(ui.mode==='school')return renderGenerationReport(workspace)+schoolBoard(currentPlan(),shift,ui.day)+`<div class="result-navigation"><button class="button secondary" data-action="mode" data-mode="teacher">Consultar por professor</button><button class="button secondary" data-action="mode" data-mode="class">Consultar por turma</button></div>`;
+  return `${renderGenerationReport(workspace)}<section class="panel board"><div class="panel-heading"><div><h2>Grade semanal</h2><p>${ui.reference?'Horário original · consulta':ui.mode==='teacher'&&teacher?esc(label(teacher.label)):'Acompanhamento das turmas'}</p></div><span class="pill ${ui.reference?'':'green'}">${ui.reference?'Original':workspace.generationReport?.signature===JSON.stringify(workspace.draft)?'Proposta aplicada':'Horário em edição'}</span></div>${selector()}
     <div class="day-picker" role="group" aria-label="Dia da semana">${DAYS.map((d,i)=>`<button type="button" data-action="day" data-day="${i}" aria-pressed="${ui.day===i}" class="${ui.day===i?'active':''}">${d.slice(0,3)}</button>`).join('')}</div>
     <div class="week-table"><table><caption class="sr-only">Grade de ${ui.mode==='teacher'?esc(teacher?.label||'professor'):esc(ui.turma)}, ${esc(shift.label)}</caption><thead><tr><th scope="col">POSIÇÃO</th>${DAYS.map(d=>`<th scope="col">${d}<small>${shift.slots} posições</small></th>`).join('')}</tr></thead><tbody>${Array.from({length:shift.slots},(_,slot)=>`<tr><th scope="row"><strong>${slot+1}ª</strong><small>posição</small></th>${DAYS.map((_,day)=>`<td>${cell(day,slot)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
     <div class="mobile-day">${Array.from({length:shift.slots},(_,slot)=>`<div class="mobile-slot"><div><strong>${slot+1}ª</strong><small>posição</small></div>${cell(ui.day,slot)}</div>`).join('')}</div>
@@ -119,7 +117,7 @@ function schedule() {
     <div class="below-board"><section class="panel next-step"><span class="soft-icon">${svg('spark',24)}</span><div><h3>Explore um encaixe melhor</h3><p>O gerador reorganiza a semana, mantém as turmas atendidas e busca reduzir a espera dos professores.</p><button type="button" class="text-button" data-action="generate">Gerar nova proposta</button></div></section><section class="panel notes-card"><h3>${svg('info',18)} Um cuidado com a leitura</h3><p>Uma célula vazia pode representar indisponibilidade. HA, HL e outras siglas têm descrições provisórias e continuam fixas nesta etapa.</p></section></div>
     ${hasChanges()?'<button type="button" class="text-button muted reset-button" data-action="reset">Restaurar o rascunho à referência</button>':''}`;
 }
-function teachersPage() { return identityLinks(selectedTeacher())+teachersContent(); }
+function teachersPage() { return identityLinks(selectedTeacher())+teachersContent()+teacherDetails(currentPlan(),currentShift(),selectedTeacher()); }
 function teachersContent() {
   const shift=currentShift(),teacher=selectedTeacher();
   const filtered=shift.teachers.filter(t=>teacherMatchesQuery(t,ui.query));
@@ -130,10 +128,10 @@ function rulesPage() {
   const plan=workspace.draft;
   return `<div class="rules-layout"><section class="panel"><div class="panel-heading"><div><h2>O que ainda precisa ser confirmado</h2><p>Estas hipóteses permitem explorar os dados enquanto reunimos as respostas.</p></div><span class="pill amber-pill">${plan.pending.filter(p=>!p.confirmed).length} pendências</span></div><div class="pending-list">${plan.pending.map(p=>`<article class="pending-item ${p.confirmed?'confirmed':''}"><div><h3>${esc(p.title)}</h3><p>${esc(p.detail)}</p></div><label class="confirmation"><input type="checkbox" data-change="pending" data-id="${esc(p.id)}" ${p.confirmed?'checked':''}><span>${p.confirmed?'Confirmado':'Confirmar'}</span></label></article>`).join('')}</div></section>
     <section class="panel"><div class="panel-heading"><div><h2>Legenda das atividades</h2><p>Descrições presumidas. Edite e marque quando a professora confirmar.</p></div></div><div class="legend-editor">${plan.legend.map(entry=>`<div class="legend-row"><span class="code-pill">${esc(entry.code)}</span><label><span class="sr-only">Significado de ${esc(entry.code)}</span><input data-change="legend-label" data-code="${esc(entry.code)}" value="${esc(entry.label)}" maxlength="120"></label><label class="confirmation"><input type="checkbox" data-change="legend-confirm" data-code="${esc(entry.code)}" ${entry.confirmed?'checked':''}><span>${entry.confirmed?'Confirmado':'A confirmar'}</span></label></div>`).join('')}</div><p class="section-note">Confirmar uma descrição não altera automaticamente as regras de posição. Nesta versão, essas atividades permanecem fixas.</p></section>
-    <section class="panel"><div class="panel-heading"><div><h2>Relógios propostos</h2><p>Hipóteses editáveis. O encaixe usa posições, sem calcular minutos de espera.</p></div></div><div class="timings">${plan.shifts.map(shift=>`<form data-form="timing" data-id="${esc(shift.id)}"><h3>${esc(shift.label)}</h3><div class="timing-fields"><label>Início<input type="time" name="start" value="${esc(shift.timing?.start||'07:00')}" required></label><label>Minutos por aula<input type="number" name="duration" min="10" max="120" value="${esc(shift.timing?.duration||45)}" required></label><label>Intervalo após a posição<input type="number" name="breakAfter" min="0" max="${shift.slots-1}" value="${esc(shift.timing?.breakAfter||0)}" required></label><label>Minutos de intervalo<input type="number" name="breakMinutes" min="0" max="120" value="${esc(shift.timing?.breakMinutes||0)}" required></label></div><p class="time-preview">${Array.from({length:shift.slots},(_,s)=>`<span>${s+1}ª ${esc(proposedTime(shift,s))}</span>`).join('')}</p><button class="button secondary" type="submit">Salvar hipótese de horários</button></form>`).join('')}</div></section>
+    <section class="panel"><div class="panel-heading"><div><h2>Relógios propostos</h2><p>Hipóteses editáveis. Esses horários são usados para estimar a espera. Confirme antes de adotar a grade.</p></div></div><div class="timings">${plan.shifts.map(shift=>`<form data-form="timing" data-id="${esc(shift.id)}"><h3>${esc(shift.label)}</h3><div class="timing-fields"><label>Início<input type="time" name="start" value="${esc(shift.timing?.start||'07:00')}" required></label><label>Minutos por aula<input type="number" name="duration" min="10" max="120" value="${esc(shift.timing?.duration||45)}" required></label><label>Intervalo após a posição<input type="number" name="breakAfter" min="0" max="${shift.slots-1}" value="${esc(shift.timing?.breakAfter||0)}" required></label><label>Minutos de intervalo<input type="number" name="breakMinutes" min="0" max="120" value="${esc(shift.timing?.breakMinutes||0)}" required></label></div><p class="time-preview">${Array.from({length:shift.slots},(_,s)=>`<span>${s+1}ª ${esc(proposedTime(shift,s))}</span>`).join('')}</p><button class="button secondary" type="submit">Salvar hipótese de horários</button></form>`).join('')}</div></section>
     <section class="panel sources-panel"><div class="panel-heading"><div><h2>Documentos de referência</h2><p>Os originais são preservados. Alterações ficam no rascunho do navegador.</p></div></div>${(plan.sources||[]).map(s=>`<div class="source-row">${svg('calendar',18)}<span>${esc(s.name)}</span><span class="pill">Importado</span></div>`).join('')||'<p class="section-note">Exemplo fictício, sem documentos importados.</p>'}<p class="section-note">Variações claras de nome já estão associadas ao mesmo professor entre turnos; as grafias originais foram preservadas. O horário de 2026 serve como referência; a carga do próximo ano permanece a confirmar.</p></section></div>`;
 }
-function render() { normalizeSelection();history.replaceState(null,'',routeUrl());root.innerHTML=header()+(ui.page==='schedule'?schedule():ui.page==='teachers'?teachersPage():ui.page==='loads'?renderLoadEditor(currentPlan(),currentShift(),ui.turma):rulesPage())+footer(); }
+function render() { normalizeSelection();history.replaceState(null,'',routeUrl());root.innerHTML=header()+(ui.page==='home'?homePage(workspace):ui.page==='classes'?classesPage(currentPlan(),currentShift(),ui.turma):ui.page==='schedule'?schedule():ui.page==='teachers'?teachersPage():ui.page==='loads'?renderLoadEditor(currentPlan(),currentShift(),ui.turma):rulesPage())+footer(); }
 
 
 function editCell(day,slot) {
@@ -143,6 +141,26 @@ function editCell(day,slot) {
   dialog(`<div class="modal-eyebrow">AJUSTE MANUAL DO RASCUNHO</div><h2>Mover aula da turma ${esc(value)}</h2><p>${esc(label(teacher.label))} · ${DAYS[day]}, ${slot+1}ª posição.</p>${group.teachers.length>1?`<p class="simulation-limit">Atuação conjunta presumida. O movimento inclui ${group.teachers.map(id=>esc(label(shift.teachers.find(t=>t.id===id).label))).join(', ')}.</p>`:''}<form data-form="move" data-day="${day}" data-slot="${slot}"><div class="move-fields"><label>Dia de destino<select name="day">${DAYS.map((name,i)=>`<option value="${i}" ${day===i?'selected':''}>${name}</option>`).join('')}</select></label><label>Posição de destino<select name="slot">${Array.from({length:shift.slots},(_,i)=>`<option value="${i}">${i+1}ª posição</option>`).join('')}</select></label></div><p class="form-error" role="alert"></p><div class="modal-actions"><button type="button" class="button secondary" data-action="close-modal">Cancelar</button><button type="submit" class="button primary">Mover no rascunho</button></div></form>`);
   const pin=document.createElement('label');pin.className='generator-option';pin.innerHTML=`<input type="checkbox" data-change="lesson-lock" data-day="${day}" data-slot="${slot}" ${teacher.locks?.[day]?.[slot]?'checked':''}><span>Fixar esta aula no gerador<small>O gerador manterá esta turma e este professor nesta posição.</small></span>`;document.querySelector('dialog form').prepend(pin);
 }
+function activityDialog(button){
+  const t=selectedTeacher(),day=Number(button.dataset.day||0),slot=Number(button.dataset.slot||0),editing=button.dataset.action==='edit-activity';
+  const code=editing?t.cells[day][slot]:'HA';
+  dialog(`<span class="modal-eyebrow">ROTINA DE ${esc(t.label)}</span><h2>${editing?'Editar':'Adicionar'} compromisso fixo</h2><p>Use para hora-atividade, reunião ou outro compromisso em que o professor não pode dar aula.</p><form data-form="activity" data-old-day="${editing?day:-1}" data-old-slot="${editing?slot:-1}"><label>Atividade ou sigla<input name="code" maxlength="30" required value="${esc(code)}" placeholder="Ex.: HA ou Reunião"></label><div class="move-fields"><label>Dia<select name="day">${DAYS.map((d,i)=>`<option value="${i}" ${day===i?'selected':''}>${d}</option>`).join('')}</select></label><label>Horário<select name="slot">${Array.from({length:currentShift().slots},(_,i)=>`<option value="${i}" ${slot===i?'selected':''}>${i+1}ª aula · ${esc(proposedTime(currentShift(),i))}</option>`).join('')}</select></label></div><p class="form-error" role="alert"></p><div class="modal-actions">${editing?'<button type="submit" name="remove" value="yes" class="button secondary">Remover compromisso</button>':''}<button class="button primary" type="submit">Salvar compromisso</button></div></form>`);
+}
+function saveActivity(form){
+  const t=draftShift().teachers.find(t=>t.id===ui.teacher),fields=new FormData(form),day=Number(fields.get('day')),slot=Number(fields.get('slot')),oldDay=Number(form.dataset.oldDay),oldSlot=Number(form.dataset.oldSlot),code=String(fields.get('code')).trim();
+  try{
+    const removing=form._remove===true;
+    if(!removing){
+      if(!code||isClass(code))throw Error('Use uma descrição ou sigla de atividade, como HA.');
+      if(t.cells[day][slot]&&!(oldDay===day&&oldSlot===slot))throw Error('Já existe um compromisso nesse horário. Escolha um horário livre ou reorganize a grade primeiro.');
+      if(!t.availability[day][slot])throw Error('O professor está indisponível nesse horário. Revise a disponibilidade antes de adicionar o compromisso.');
+    }
+    if(oldDay>=0)t.cells[oldDay][oldSlot]='';
+    if(!removing){t.cells[day][slot]=code;if(!workspace.draft.legend.some(l=>l.code===code))workspace.draft.legend.push({code,label:code,confirmed:false});}
+    save();form.closest('dialog').close();render();toast('Compromisso atualizado. Gere uma nova proposta para conferir o encaixe.');
+  }catch(error){form.querySelector('.form-error').textContent=error.message;}
+}
+
 function exportPlan() {
   const blob=new Blob([JSON.stringify(workspace,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`horarios-escola-${new Date().toISOString().slice(0,10)}.json`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Cópia do planejamento preparada para download.');
 }
@@ -162,7 +180,7 @@ document.addEventListener('click',event=>{
   const {action}=button.dataset;
   if(loadAction(action,button,editingContext()))return;
   if(action==='close-modal'){button.closest('dialog')?.close();return;}
-  if(action==='page'){navigate(()=>{ui.page=button.dataset.page;ui.reference=false;});window.scrollTo({top:0});return;}
+  if(action==='page'){document.querySelector('dialog')?.close();navigate(()=>{ui.page=button.dataset.page;if(ui.page==='schedule')ui.mode='school';ui.reference=false;});window.scrollTo({top:0});return;}
   if(action==='shift'){navigate(()=>selectShift(button.dataset.id));return;}
   if(action==='identity-shift'){navigate(()=>{ui.shift=button.dataset.id;ui.teacher=button.dataset.teacher;ui.query='';});return;}
   if(action==='mode'){navigate(()=>{ui.mode=button.dataset.mode;});return;}
@@ -174,7 +192,13 @@ document.addEventListener('click',event=>{
     const d=dialog('<h2>Começar pelo exemplo guiado?</h2><p>Vamos carregar três professores fictícios com uma janela de 45 minutos. Depois, peça uma proposta e compare o resultado. Isso substitui apenas o exemplo deste navegador.</p><div class="modal-actions"><button class="button secondary" data-action="close-modal">Cancelar</button><button class="button primary" id="start-guided">Carregar exemplo</button></div>');
     d.querySelector('#start-guided').onclick=async()=>{const {demoPlan}=await import('./demo.js');workspace=createWorkspace(demoPlan());ui.reference=false;ui.teacher=null;ui.shift='exemplo';save();d.close();render();window.scrollTo({top:0});};return;
   }
-  if(action==='generate'){ui.reference=false;void import('./generator-ui.js').then(({openGenerator})=>openGenerator({dialog,toast,getPlan:()=>workspace.draft,apply:(plan,report)=>{workspace.draft=plan;workspace.generationReport=report;save();render();}}));return;}
+  if(action==='generate'){ui.reference=false;void import('./generator-ui.js').then(({openGenerator})=>openGenerator({dialog,toast,getPlan:()=>workspace.draft,apply:(plan,report)=>{workspace.draft=plan;workspace.generationReport=report;ui.page='schedule';ui.mode='school';save();render();window.scrollTo({top:0});}}));return;}
+  if(action==='tools'){dialog('<span class="modal-eyebrow">VAMOS GUARDAR SEU TRABALHO</span><h2>Cópias e arquivos</h2><p>As alterações ficam neste navegador. Exporte uma cópia para guardar ou continuar em outro aparelho.</p><div class="tool-options"><button class="button primary" data-action="export">Salvar uma cópia</button><button class="button secondary" data-action="import">Abrir planejamento salvo</button></div>');return;}
+  if(action==='resolve-issue'){document.querySelector('dialog')?.close();navigate(()=>{ui.page=button.dataset.page;ui.shift=button.dataset.shift||ui.shift;ui.turma=button.dataset.class||ui.turma;ui.reference=false;});window.scrollTo({top:0});return;}
+  if(action==='select-class'){navigate(()=>{ui.turma=button.dataset.class;});return;}
+  if(action==='class-loads'){navigate(()=>{ui.turma=button.dataset.class;ui.page='loads';});return;}
+  if(action==='school-class'){navigate(()=>{ui.turma=button.dataset.class;ui.mode='class';});return;}
+  if(action==='add-activity'||action==='edit-activity'){activityDialog(button);return;}
   if(action==='cell'){editCell(Number(button.dataset.day),Number(button.dataset.slot));return;}
   if(action==='export'){exportPlan();return;}
   if(action==='import'){document.querySelector('#import-file').click();return;}
@@ -206,6 +230,7 @@ document.addEventListener('input',event=>{
 document.addEventListener('submit',event=>{
   const form=event.target;if(!form.dataset.form)return;event.preventDefault();
   if(loadSubmit(form,editingContext()))return;
+  if(form.dataset.form==='activity'){form._remove=event.submitter?.name==='remove';saveActivity(form);return;}
   const fields=new FormData(form);
   if(form.dataset.form==='move'){
     try { moveGroup(draftShift(),ui.teacher,Number(form.dataset.day),Number(form.dataset.slot),Number(fields.get('day')),Number(fields.get('slot')));save();form.closest('dialog').close();render();toast('Aula movida no rascunho.'); }catch(error){form.querySelector('.form-error').textContent=error.message;}
@@ -213,17 +238,21 @@ document.addEventListener('submit',event=>{
   if(form.dataset.form==='timing'){
     const shift=workspace.draft.shifts.find(s=>s.id===form.dataset.id),timing={start:fields.get('start'),duration:Number(fields.get('duration')),breakAfter:Number(fields.get('breakAfter')),breakMinutes:Number(fields.get('breakMinutes'))};
     if(!proposedTime({...shift,timing},shift.slots-1)){toast('Revise os horários. As aulas devem caber no mesmo dia.');return;}
-    shift.timing=timing;save();render();toast('Hipótese de horários salva. O encaixe continua baseado em posições.');
+    shift.timing=timing;save();render();toast('Horários atualizados. Gere uma nova proposta para considerar a alteração.');
   }
 });
-document.addEventListener('click',event=>{if(event.target.closest('.brand')){event.preventDefault();navigate(()=>{ui.page='schedule';});}});
+document.addEventListener('click',event=>{if(event.target.closest('.brand')){event.preventDefault();navigate(()=>{ui.page='home';});}});
 
 async function boot() {
   let notice='';
   try { const saved=localStorage.getItem(STORAGE_KEY);if(saved)workspace=validateWorkspace(JSON.parse(saved)); } catch { notice='O planejamento salvo não pôde ser lido. A referência foi carregada; o registro anterior permanece no navegador até você salvar uma alteração.'; }
-  if(!workspace){
-    try { let response=await fetch('/api/source',{signal:AbortSignal.timeout(5000)}).catch(()=>null);if(!response?.ok)response=await fetch(new URL('../data/initial.json',import.meta.url),{signal:AbortSignal.timeout(5000)});if(!response.ok)throw Error();workspace=createWorkspace(await response.json()); }
-    catch { const {demoPlan}=await import('./demo.js');workspace=createWorkspace(demoPlan()); }
+  if(!workspace||workspace.draft.demo){
+    try {
+      const response=await fetch(new URL('./school-seed.json',import.meta.url),{signal:AbortSignal.timeout(8000)});if(!response.ok)throw Error('Referência indisponível');
+      const seed=await response.json();
+      if(workspace){try{localStorage.setItem(STORAGE_KEY+':exemplo-anterior',JSON.stringify(workspace));}catch{}notice='Carregamos os horários enviados como ponto de partida. O exemplo anterior foi preservado neste aparelho.';}
+      workspace=createWorkspace(seed);save();
+    }catch{if(!workspace){const {demoPlan}=await import('./demo.js');workspace=createWorkspace(demoPlan());}}
   }
   readRoute();render();if(notice)toast(notice);
 }

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { demoPlan } from '../src/demo.js';
+import { demoPlan as currentDemo } from '../src/demo.js';
+// Dedicated fixture for manual moves and the legacy local search.
+function demoPlan(){const plan=currentDemo();const rows=[['6A','','6B','','',''],['','7A','','7B','',''],['8A','8A','HA','','','']];plan.shifts[0].teachers.forEach((t,i)=>t.cells[0]=rows[i]);return plan;}
 import { clone, internalEmpty, workload } from '../src/model.js';
 import { improveShift, moveGroup } from '../src/optimizer.js';
 

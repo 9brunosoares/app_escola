@@ -31,7 +31,7 @@ export function curriculumIssues(plan){
   const issues=[];
   for(const coverage of plan.classCoverage){
     const demand=plan.teachingLoads.filter(l=>l.shiftId===coverage.shiftId&&l.className===coverage.className).reduce((n,l)=>n+l.lessons,0),required=coverage.positions.flat().filter(Boolean).length;
-    if(demand!==required)issues.push({kind:'coverage',shiftId:coverage.shiftId,className:coverage.className,detail:`Turma ${coverage.className}: ${demand} aulas cadastradas para ${required} posições na semana. Ajuste as cargas ou a grade da turma.`});
+    if(demand!==required)issues.push({kind:'coverage',shiftId:coverage.shiftId,className:coverage.className,detail:`Turma ${coverage.className}: ${demand} aulas cadastradas para ${required} horários de aula na semana. Ajuste as cargas ou a grade da turma.`});
   }
   return issues;
 }
