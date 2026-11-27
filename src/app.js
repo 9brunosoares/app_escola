@@ -5,6 +5,8 @@ import { renderLoadEditor, loadAction, loadChange, loadSubmit } from './load-edi
 import { renderGenerationReport } from './generator-ui.js';
 import {homePage, classesPage, teacherDetails, icon as mark, schoolBoard} from './experience.js';
 
+import {windowDetails} from './week-view.js';
+
 const root = document.querySelector('#app');
 let workspace, toastTimer, saveIssue=false;
 const ui = { page:'home', shift:'tarde', teacher:null, mode:'teacher', turma:'', day:0, reference:false, query:'' };
@@ -75,11 +77,11 @@ function nav() {
 }
 function header() {
   const names={home:'Início',schedule:'Sua grade escolar',teachers:'Professores',classes:'Turmas',loads:'Aulas por turma',rules:'Rotina da escola'};
-  return `<div class="app-shell"><header class="app-header"><button class="brand" data-action="page" data-page="home" aria-label="Entre Aulas, início"><img src="./icon.svg" width="42" height="42" alt=""><span>entre<span class="brand-light">aulas</span><small>PLANEJAMENTO DE HORÁRIOS</small></span></button><div class="header-end"><span class="save-indicator"><i></i>${saveIssue?'Faça uma cópia':'Salvo neste aparelho'}</span><button class="button secondary" data-action="page" data-page="schedule">Ver grade ${mark('arrow',18)}</button><button class="more-button" data-action="tools" aria-label="Cópias e arquivos">···</button></div></header><main id="main" class="${ui.page==='home'?'home-main':'module-main'}">
+  return `<div class="app-shell"><header class="app-header"><button class="brand" data-action="page" data-page="home" aria-label="Entre Aulas, início"><img src="./icon.svg" width="42" height="42" alt=""><span>entre<span class="brand-light">aulas</span></span></button><div class="header-end"><span class="save-indicator"><i></i>${saveIssue?'Faça uma cópia':'Salvo neste aparelho'}</span><button class="button secondary" data-action="page" data-page="schedule">${svg('calendar',18)} Ver grade</button><button class="more-button" data-action="tools" aria-label="Cópias e arquivos">···</button></div></header><main id="main" class="${ui.page==='home'?'home-main':'module-main'}">
   ${ui.page==='home'?'':`<div class="module-heading"><button class="back-home" data-action="page" data-page="home">← Voltar ao início</button><div class="module-title"><div><span class="eyebrow">${ui.page==='schedule'?'RESULTADO E CONSULTA':'SEU PLANEJAMENTO'}</span><h1>${names[ui.page]}</h1><p>${ui.page==='teachers'?'Revise disponibilidade, cargas e compromissos fixos por professor.':ui.page==='classes'?'Defina os turnos e horários em que cada turma precisa de aula.':ui.page==='loads'?'Quem ensina, o que ensina e quantas vezes na semana.':ui.page==='rules'?'Configure horários, intervalos e regras comuns da escola.':'Confira as janelas e consulte a distribuição das aulas.'}</p></div>${ui.page==='teachers'?'<button class="button primary" data-action="new-teacher">+ Adicionar professor</button>':''}</div></div>`}
   ${!['home','rules'].includes(ui.page)?`<div class="shift-bar"><div class="segmented" role="group" aria-label="Turno">${currentPlan().shifts.map(s=>`<button data-action="shift" data-id="${esc(s.id)}" class="${s.id===ui.shift?'active':''}" aria-pressed="${s.id===ui.shift}">${esc(s.label)}</button>`).join('')}</div><span class="source-chip">${workspace.draft.demo?'Exemplo fictício':'Referência importada · a confirmar'}</span></div>`:''}`;
 }
-function footer(){return `</main><footer class="app-footer"><span>${mark('classes',18)} Entre Aulas <i>Disponibilidade, cargas e restrições.</i></span><span>Planejamento em revisão · ${saveIssue?'Exporte uma cópia':'Dados neste aparelho'}</span></footer><input type="file" id="import-file" accept="application/json,.json" hidden></div>`;}
+function footer(){return `</main><footer class="app-footer"><span><img src="./icon.svg" width="20" height="20" alt=""> Entre Aulas</span><span>${saveIssue?'Exporte uma cópia':'Planejamento neste aparelho'}</span></footer><input type="file" id="import-file" accept="application/json,.json" hidden></div>`;}
 
 function kpis() {
   const shift=currentShift(), value=stats(shift,currentPlan());
@@ -179,6 +181,7 @@ document.addEventListener('click',event=>{
   const button=event.target.closest('[data-action]');if(!button)return;
   const {action}=button.dataset;
   if(loadAction(action,button,editingContext()))return;
+  if(action==='window-details'){dialog(windowDetails(workspace));return;}
   if(action==='close-modal'){button.closest('dialog')?.close();return;}
   if(action==='page'){document.querySelector('dialog')?.close();navigate(()=>{ui.page=button.dataset.page;if(ui.page==='schedule')ui.mode='school';ui.reference=false;});window.scrollTo({top:0});return;}
   if(action==='shift'){navigate(()=>selectShift(button.dataset.id));return;}
@@ -241,7 +244,7 @@ document.addEventListener('submit',event=>{
     shift.timing=timing;save();render();toast('Horários atualizados. Gere uma nova proposta para considerar a alteração.');
   }
 });
-document.addEventListener('click',event=>{if(event.target.closest('.brand')){event.preventDefault();navigate(()=>{ui.page='home';});}});
+
 
 async function boot() {
   let notice='';

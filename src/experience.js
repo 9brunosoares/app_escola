@@ -1,5 +1,5 @@
 import {escapeHtml as esc, DAYS, proposedTime, isClass} from './model.js';
-import {analyzeSchedule} from './generation-model.js';
+import {weekSummary, weekChart, duration} from './week-view.js';
 import {curriculumIssues} from './curriculum.js';
 
 export const icons={
@@ -16,14 +16,42 @@ export const icon=(name,size=24)=>`<svg width="${size}" height="${size}" viewBox
 export function overview(plan){
   return {teachers:new Set(plan.shifts.flatMap(s=>s.teachers.map(t=>t.personId||`${s.id}:${t.id}`))).size,classes:plan.classCoverage.length,lessons:plan.teachingLoads.reduce((n,l)=>n+l.lessons,0),subjects:new Set(plan.teachingLoads.map(l=>l.subject?.trim()).filter(Boolean)).size,unknownSubjects:plan.teachingLoads.filter(l=>l.lessons&&!l.subject?.trim()).length,issues:curriculumIssues(plan)};
 }
-export function homePage(workspace){
-  const p=workspace.draft,o=overview(p),metrics=analyzeSchedule(p),report=workspace.generationReport,valid=report?.signature===JSON.stringify(p);
-  const modules=[['teachers','people','Professores',o.teachers,'professores e funções','Disponibilidade, aulas e atividades de cada pessoa.','Revisar professores'],['classes','classes','Turmas',o.classes,'turmas identificadas','Turnos e horários em que cada turma precisa de aula.','Revisar turmas'],['loads','book','Aulas por turma',o.lessons,'aulas na semana','Matérias, professores e quantidades de aulas.','Revisar aulas'],['rules','clock','Rotina da escola',p.shifts.length,'turnos cadastrados','Horários, intervalos e compromissos que não podem mudar.','Revisar rotina']];
-  return `<section class="home-hero"><div class="hero-copy"><span class="eyebrow">PLANEJAMENTO DE HORÁRIOS ESCOLARES</span><h1>Gere horários.<br><em>Reduza janelas.</em></h1><p>Informe professores, turmas e cargas. O gerador testa encaixes, respeita as restrições cadastradas e mostra o resultado antes de aplicar.</p><div class="hero-source"><span class="live-dot"></span>${p.demo?'Exemplo fictício para experimentar':'Horários de referência carregados'}<span class="hero-source-detail">${p.demo?'Nenhum dado real neste exemplo':'Referência de março de 2026 · informações a confirmar'}</span></div></div><div class="hero-art" aria-hidden="true"><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="art-sheet"><div class="art-sheet-head"><span>Distribuição semanal</span>${icon('classes',20)}</div><div class="art-days"><span>SEG</span><span>TER</span><span>QUA</span><span>QUI</span><span>SEX</span></div><div class="art-grid">${Array.from({length:20},(_,i)=>`<i class="art-block ab-${i%5}">${i%4===0?'Aula':i%7===0?'Atividade':''}</i>`).join('')}</div><div class="art-foot">Representação ilustrativa da grade</div></div><div class="art-note">${icon('sparkle',20)}<span>Cálculo com restrições.<br><strong>Compare antes de aplicar.</strong></span></div></div></section>
-  <section class="dashboard-heading"><div><span class="eyebrow">SEU PLANEJAMENTO</span><h2>Dados para gerar a grade</h2><p>${p.demo?'Experimente com os dados de exemplo.':'Professores, turmas e cargas foram preenchidos a partir das tabelas enviadas.'} Abra um card para conferir ou ajustar.</p></div><span class="source-chip">${p.demo?'Demonstração':'Dados importados · revisar'}</span></section>
-  <section class="pillar-grid" aria-label="Informações para montar a grade">${modules.map(([page,i,title,n,unit,desc,cta],idx)=>`<button class="pillar-card pillar-${idx}" data-action="page" data-page="${page}"><div class="pillar-top"><span class="pillar-icon">${icon(i,27)}</span><span class="pillar-index">0${idx+1}</span></div><h3>${title}</h3><div class="pillar-number">${n}<span>${unit}</span></div><p>${desc}</p><div class="pillar-bottom"><span>${cta}</span>${icon('arrow',21)}</div></button>`).join('')}</section>
-  <section class="generate-banner"><span class="generate-symbol">${icon('sparkle',34)}</span><div><span class="eyebrow">O PRÓXIMO PASSO</span><h2>Gerar uma proposta de horários</h2><p>Confira os dados e inicie o cálculo. A proposta será comparada ao horário atual antes de qualquer alteração.</p></div><button class="button primary" data-action="generate">Gerar melhor grade ${icon('arrow',20)}</button></section>
-  <section class="home-note"><div>${icon('clock',22)}<p><strong>${valid?`${metrics.windowCount} janela(s) na proposta aplicada`:'A grade ainda está em preparação'}</strong><span>${valid?'Abra o resultado para conferir a comparação e a distribuição das aulas.':'Disponibilidades, matérias e horários exatos aguardam confirmação. Você já pode testar os encaixes com essas premissas.'}</span></p></div><button class="text-button" data-action="page" data-page="schedule">${valid?'Ver resultado':'Consultar horário atual'} ${icon('arrow',18)}</button></section>`;
+export function homePage(workspace) {
+  const plan = workspace.draft;
+  const count = overview(plan);
+  const {metrics, daily, applied} = weekSummary(workspace);
+  const state = applied ? 'Proposta aplicada' : workspace.generationReport ? 'Rascunho alterado · recalcule' : 'Sem proposta aplicada';
+  const modules = [
+    ['teachers', 'people', 'Professores', count.teachers, 'professores e funções', 'Disponibilidade e compromissos fixos.'],
+    ['classes', 'classes', 'Turmas', count.classes, 'turmas', 'Turno e horários de cada sala.'],
+    ['loads', 'book', 'Aulas por turma', count.lessons, 'aulas semanais', 'Matérias, professores e carga semanal.'],
+    ['rules', 'clock', 'Rotina da escola', plan.shifts.length, 'turnos', 'Horários das aulas, intervalos e regras.']
+  ];
+  return `<section class="week-console" aria-labelledby="week-title">
+    <div class="console-copy">
+      <span class="console-state"><i aria-hidden="true"></i>${plan.demo?'Exemplo fictício · ':''}${state}</span>
+      <h1 id="week-title">Grade semanal</h1>
+      <div class="week-measures">
+        <div><strong>${metrics.windowCount}</strong><span>${metrics.windowCount===1?'janela':'janelas'} na escola</span></div>
+        <div><strong>${duration(metrics.gapMinutes)}</strong><span>de espera estimada</span></div>
+      </div>
+      <div class="console-actions"><button class="button generate-action" data-action="generate">${icon('sparkle',20)} Gerar melhor grade</button>
+      <button class="window-action" data-action="window-details">Ver janelas</button></div>
+      <p>Compare a proposta antes de aplicá-la.</p>
+    </div>
+    ${weekChart(daily)}
+  </section>
+  <section class="workspace-section" aria-labelledby="modules-title">
+    <div class="workspace-heading"><h2 id="modules-title">Dados da escola</h2><p>Escolha o que deseja revisar.</p></div>
+    <div class="module-cards">${modules.map(([page, symbol, title, value, unit, description])=>`
+      <button class="module-card card-${page}" data-action="page" data-page="${page}">
+        <span class="module-icon">${icon(symbol,24)}</span>
+        <strong class="module-card-title">${title}</strong>
+        <span class="module-description">${description}</span>
+        <span class="module-count"><b>${value}</b> ${unit}</span>
+      </button>`).join('')}</div>
+    <p class="source-line">${icon('clock',16)}${plan.demo?'Dados fictícios para experimentar o planejamento.':'Base importada. Disponibilidades e horários de aula ainda precisam de confirmação.'}</p>
+  </section>`;
 }
 export function classesPage(plan,shift,selected){
   const classes=plan.classCoverage.filter(c=>c.shiftId===shift.id),chosen=classes.find(c=>c.className===selected)||classes[0];
