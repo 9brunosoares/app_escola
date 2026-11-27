@@ -1,6 +1,6 @@
 import {mkdir,cp,copyFile,readFile,writeFile} from 'node:fs/promises';
 await mkdir('dist',{recursive:true});
-for(const file of ['index.html','icon.svg','manifest.webmanifest'])await copyFile(file,'dist/'+file);
+for(const file of ['index.html','icon.svg','manifest.webmanifest','sw.js'])await copyFile(file,'dist/'+file);
 await cp('src','dist/src',{recursive:true});
 await mkdir('dist/vendor/highs',{recursive:true});
 await mkdir('vendor/highs',{recursive:true});

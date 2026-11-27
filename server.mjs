@@ -10,7 +10,7 @@ const root = fileURLToPath(new URL('.', import.meta.url));
 const port = Number(process.argv.find(arg=>arg.startsWith('--port='))?.slice(7)||process.env.PORT||4173);
 if(!Number.isInteger(port)||port<1||port>65535)throw Error('Porta inválida.');
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.mjs':'text/javascript', '.wasm':'application/wasm', '.json':'application/json' };
-const publicFiles = new Set(['/index.html', '/icon.svg', '/manifest.webmanifest']);
+const publicFiles = new Set(['/index.html', '/icon.svg', '/manifest.webmanifest', '/sw.js']);
 export const server = createServer(async (req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Cache-Control', 'no-store');
