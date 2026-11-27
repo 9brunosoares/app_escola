@@ -1,0 +1,12 @@
+Oi, professora! Já estamos preparando o aplicativo. Para deixar os horários de acordo com a rotina da escola, você pode nos ajudar com estas informações? Pode responder aos poucos e mandar tabelas que já tenha.
+
+1. Quais são os horários de entrada, de cada aula, dos intervalos e de saída da manhã, tarde, integral e noite? Na tarde, a primeira aula da tabela acontece no mesmo horário para todas as turmas?
+2. Para o próximo ano, quais professores estarão em cada turma, quais matérias darão e quantas aulas por semana cada um precisa dar em cada turma?
+3. Quais dias e horários cada professor pode trabalhar? Quem trabalha também em outra escola e tem horários de chegada ou saída que não podem mudar?
+4. O que significam HA, HL, HI, CJ, CCH, JEIF, ORG, ING, M1 a M5, ME2 e os três asteriscos nas tabelas? Quais desses horários precisam ficar exatamente no dia e horário atuais?
+5. A hora-atividade pode mudar de lugar? Para quais professores ela precisa ficar no meio ou no fim do período? Os horários coletivos são em quais dias e horários, e quem participa?
+6. Quais matérias precisam de aulas duplas? Há algum limite de aulas da mesma matéria no mesmo dia ou alguma que precise ficar em dias separados?
+7. Quando aparecem dois professores com a mesma turma na mesma aula, os dois trabalham juntos mesmo? Existe alguma outra divisão de turma que precisamos considerar?
+8. Precisamos evitar que duas turmas usem ao mesmo tempo a quadra, a sala de informática ou algum outro espaço?
+9. Na tabela da noite, a Cássia é a Cássia B. ou a Cássia R.? Quem é o professor que aparece como POED?
+10. A prioridade é eliminar as janelas dentro de cada turno. Também devemos tentar reduzir o tempo de espera de quem fica entre um turno e outro? Há um intervalo mínimo para almoço ou descanso que precisa ser mantido?

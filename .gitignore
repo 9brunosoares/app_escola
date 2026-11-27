@@ -1,0 +1,10 @@
+.private/
+node_modules/
+.pnpm-store/
+dist/
+.env*
+!.env.example
+*.log
+
+vendor/
+data/
