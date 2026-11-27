@@ -1,5 +1,5 @@
 import {escapeHtml as esc, DAYS, proposedTime, isClass} from './model.js';
-import {weekSummary, weekChart, duration} from './week-view.js';
+import {weekSummary, duration} from './week-view.js';
 import {curriculumIssues} from './curriculum.js';
 
 export const icons={
@@ -19,30 +19,20 @@ export function overview(plan){
 export function homePage(workspace) {
   const plan = workspace.draft;
   const count = overview(plan);
-  const {metrics, daily, applied} = weekSummary(workspace);
+  const {metrics, applied} = weekSummary(workspace);
   const state = applied ? 'Proposta aplicada' : workspace.generationReport ? 'Rascunho alterado · recalcule' : 'Sem proposta aplicada';
   const modules = [
-    ['teachers', 'people', 'Professores', count.teachers, 'professores e funções', 'Disponibilidade e compromissos fixos.'],
-    ['classes', 'classes', 'Turmas', count.classes, 'turmas', 'Turno e horários de cada sala.'],
-    ['loads', 'book', 'Aulas por turma', count.lessons, 'aulas semanais', 'Matérias, professores e carga semanal.'],
-    ['rules', 'clock', 'Rotina da escola', plan.shifts.length, 'turnos', 'Horários das aulas, intervalos e regras.']
+    ['teachers', 'people', 'Professores', count.teachers, 'professores e funções', 'Disponibilidade e atividades'],
+    ['classes', 'classes', 'Turmas', count.classes, 'turmas', 'Turnos e horários das salas'],
+    ['loads', 'book', 'Aulas por turma', count.lessons, 'aulas semanais', 'Matérias e carga semanal'],
+    ['rules', 'clock', 'Rotina da escola', plan.shifts.length, 'turnos', 'Aulas, intervalos e regras']
   ];
-  return `<section class="week-console" aria-labelledby="week-title">
-    <div class="console-copy">
-      <span class="console-state"><i aria-hidden="true"></i>${plan.demo?'Exemplo fictício · ':''}${state}</span>
-      <h1 id="week-title">Grade semanal</h1>
-      <div class="week-measures">
-        <div><strong>${metrics.windowCount}</strong><span>${metrics.windowCount===1?'janela':'janelas'} na escola</span></div>
-        <div><strong>${duration(metrics.gapMinutes)}</strong><span>de espera estimada</span></div>
-      </div>
-      <div class="console-actions"><button class="button generate-action" data-action="generate">${icon('sparkle',20)} Gerar melhor grade</button>
-      <button class="window-action" data-action="window-details">Ver janelas</button></div>
-      <p>Compare a proposta antes de aplicá-la.</p>
-    </div>
-    ${weekChart(daily)}
-  </section>
-  <section class="workspace-section" aria-labelledby="modules-title">
-    <div class="workspace-heading"><h2 id="modules-title">Dados da escola</h2><p>Escolha o que deseja revisar.</p></div>
+  const waiting = metrics.windowCount
+    ? `${metrics.windowCount} ${metrics.windowCount===1?'janela':'janelas'} · ${duration(metrics.gapMinutes)} de espera estimada na semana`
+    : 'Nenhuma janela encontrada nos horários considerados';
+  return `<section class="workspace-section" aria-labelledby="home-title">
+    <div class="home-heading"><h1 id="home-title">Montar a grade</h1>
+      <p>${plan.demo?'Confira os dados do exemplo e gere uma proposta.':'Confira os dados da escola e gere uma proposta.'}</p></div>
     <div class="module-cards">${modules.map(([page, symbol, title, value, unit, description])=>`
       <button class="module-card card-${page}" data-action="page" data-page="${page}">
         <span class="module-icon">${icon(symbol,24)}</span>
@@ -50,7 +40,14 @@ export function homePage(workspace) {
         <span class="module-description">${description}</span>
         <span class="module-count"><b>${value}</b> ${unit}</span>
       </button>`).join('')}</div>
-    <p class="source-line">${icon('clock',16)}${plan.demo?'Dados fictícios para experimentar o planejamento.':'Base importada. Disponibilidades e horários de aula ainda precisam de confirmação.'}</p>
+    <div class="proposal-bar">
+      <button class="button generate-action" data-action="generate">${icon('sparkle',20)} Gerar melhor grade</button>
+      <p>Você compara antes de aplicar.</p>
+    </div>
+    <div class="current-grade">
+      <div><h2>Horário atual</h2><p>${waiting}.</p><small>${state}${plan.demo?' · Exemplo fictício':''}</small></div>
+      <button class="text-button" data-action="window-details">Ver janelas</button>
+    </div>
   </section>`;
 }
 export function classesPage(plan,shift,selected){
