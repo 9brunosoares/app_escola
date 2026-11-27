@@ -1,7 +1,16 @@
-import {mkdir,cp,copyFile,readFile,writeFile} from 'node:fs/promises';
+import {mkdir,cp,copyFile,readFile,writeFile,readdir} from 'node:fs/promises';
+const release='20261127-2';
 await mkdir('dist',{recursive:true});
 for(const file of ['index.html','icon.svg','manifest.webmanifest','sw.js'])await copyFile(file,'dist/'+file);
 await cp('src','dist/src',{recursive:true});
+// A new release must load a consistent module graph, including cached clients.
+for(const file of await readdir('dist/src'))if(file.endsWith('.js')){
+  const path='dist/src/'+file;
+  const source=await readFile(path,'utf8');
+  await writeFile(path,source.replace(/(['"])(\.{1,2}\/[^'"?]+\.(?:js|json))\1/g,(_,quote,url)=>quote+url+'?v='+release+quote));
+}
+const html=await readFile('dist/index.html','utf8');
+await writeFile('dist/index.html',html.replace('./src/styles.css','./src/styles.css?v='+release).replace('./src/entry.js','./src/entry.js?v='+release));
 await mkdir('dist/vendor/highs',{recursive:true});
 await mkdir('vendor/highs',{recursive:true});
 for(const file of ['highs.mjs','highs.wasm']){await copyFile('node_modules/highs/build/'+file,'vendor/highs/'+file);await copyFile('vendor/highs/'+file,'dist/vendor/highs/'+file);}
