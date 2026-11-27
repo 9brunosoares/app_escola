@@ -10,3 +10,6 @@ body{background:var(--paper)}button{transition:background .18s,box-shadow .18s,t
 @media(max-width:760px){.hero-art{display:none}.home-hero{min-height:0;padding:28px 0 22px}.hero-copy h1{font-size:30px;letter-spacing:-1px}.hero-copy>p{font-size:13px;line-height:1.8;margin-block:17px}.hero-source{margin-top:18px}.teacher-list{max-height:310px}.result-score{gap:17px;padding:18px}.result-score>strong{font-size:54px}.result-score span{font-size:15px}.individual-results>div{display:grid;gap:7px}.dashboard-heading h2{font-size:25px}.generate-banner .button{font-size:14px}}
 
 @media(max-width:760px){.school-days button{font-size:13px;min-height:46px}.availability-intro{font-size:14px}.panel-heading p{font-size:14px}}
+
+/* Keep the editorial style readable for everyday school use. */
+.pillar-card p{font-size:14px;color:#657568}.pillar-number span{font-size:12px;color:#68796c}.pillar-bottom{font-size:13px}.dashboard-heading p{font-size:14px;color:#687970}.home-note span{color:#697c6e}.review-summary p{color:#667762}

@@ -254,6 +254,13 @@ async function boot() {
       workspace=createWorkspace(seed);save();
     }catch{if(!workspace){const {demoPlan}=await import('./demo.js');workspace=createWorkspace(demoPlan());}}
   }
+  // Update obsolete explanatory copy without touching saved scheduling inputs.
+  const reportWasCurrent=workspace.generationReport?.signature===JSON.stringify(workspace.draft);
+  for(const plan of [workspace.baseline,workspace.draft])for(const pending of plan.pending){
+    if(pending.id==='tempos'&&pending.detail.includes('não calcula minutos de espera'))pending.detail='Os horários de aula e intervalos são hipóteses editáveis na Rotina da escola. Eles são usados para estimar os minutos de espera. Confirme os horários reais antes de adotar a grade.';
+    if(pending.id==='carga'&&pending.detail.includes('A simulação preserva'))pending.detail='As quantidades de aulas vieram dos horários de 2026. Revise as matérias e ajuste as cargas de cada turma para o próximo ano antes de adotar a grade.';
+  }
+  if(reportWasCurrent)workspace.generationReport.signature=JSON.stringify(workspace.draft);
   readRoute();render();if(notice)toast(notice);
 }
 void boot();
