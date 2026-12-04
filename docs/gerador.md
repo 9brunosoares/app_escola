@@ -1,7 +1,7 @@
-# Motor publicado
+# Motor de planejamento
 
-A interface publicada usa src/browser-solver.worker.js e HiGHS 1.16.0. O modelo inteiro linear está em src/browser-solver.js; o objetivo é reduzir minutos de janela, com pequeno desempate favorecendo a grade existente. O limite de tempo não garante o ótimo. Todo resultado passa por auditGeneration antes de aparecer na tela. Alterar informações exige uma nova geração; nada troca a grade automaticamente.
+O aplicativo publicado usa HiGHS em WebAssembly. O modelo em `src/browser-solver.js` minimiza os minutos de espera, depois a maior espera individual e a quantidade de posições alteradas. Quando a grade de partida é válida, o motor a usa como ponto de partida, melhora primeiro os turnos com espera e depois libera a busca na semana toda. A proteção individual do formulário também limita a espera semanal de cada professor.
 
-A alternativa local CP-SAT permanece em solver/ e possui objetivo adicional de reduzir a pior espera individual. O navegador e o CP-SAT compartilham preparação de restrições e auditoria, mas são motores distintos. Firebase não participa do cálculo e sua integração continua pendente.
+Ao abrir o aplicativo pelo servidor local, a mesma tela usa CP-SAT se o motor estiver instalado. Se o serviço local estiver indisponível, o navegador executa a busca com HiGHS. Ambos compartilham as regras e a conferência independente em `src/generation-model.js`.
 
-O cache do service worker permite reabrir recursos já carregados sem internet. O primeiro download do motor precisa de conexão.
+A comparação distingue a melhor solução encontrada do menor tempo que o motor consegue comprovar. A busca tem limite de tempo, e a grade só muda depois que a proposta é aplicada.
