@@ -64,7 +64,10 @@ export function normalizeIdentities(input) {
   plan.identityIssues=[];
   for (const person of plan.people) {
     if(person.kind==='role') {
-      plan.identityIssues.push({personId:person.id,kind:'role',detail:`Identificar quem exerce a função ${person.label}.`});continue;
+      const knownSchoolRole=person.label==='POED'&&['school-2026-v1','school-2026-v2'].includes(plan.seedVersion);
+      plan.identityIssues.push({personId:person.id,kind:'role',detail:knownSchoolRole
+        ? 'Edvaldo exerce a função POED na referência. Os dois vínculos ainda são tratados como registros separados no cálculo.'
+        : `Identificar quem exerce a função ${person.label}.`});continue;
     }
     if(person.label.trim().includes(' '))continue;
     const prefix=fold(person.label)+' ';

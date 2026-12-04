@@ -1,4 +1,5 @@
-import { clone, gapCount, internalEmpty, isClass, workload } from './model.js';
+import { clone, gapCount, internalEmpty, isClass, workload, withinHours } from './model.js';
+import { periodTimes } from './generation-model.js';
 
 export function groupAt(shift, teacherId, day, slot) {
   const person = shift.teachers.find(t => t.id === teacherId);
@@ -11,10 +12,11 @@ export function moveGroup(shift, teacherId, fromDay, fromSlot, toDay, toSlot) {
   if (![fromDay,toDay].every(d => Number.isInteger(d) && d >= 0 && d < 5) || ![fromSlot,toSlot].every(s => Number.isInteger(s) && s >= 0 && s < shift.slots)) throw Error('Escolha uma posição válida.');
   if (fromDay === toDay && fromSlot === toSlot) throw Error('Escolha uma posição diferente.');
   const group = groupAt(shift, teacherId, fromDay, fromSlot);
+  const period = periodTimes(shift,group.value)[toSlot];
   for (const id of group.teachers) {
     const teacher = shift.teachers.find(t => t.id === id);
     if(teacher.locks?.[fromDay]?.[fromSlot])throw Error('Esta aula está fixada. Desmarque a fixação antes de movê-la.');
-    if (!teacher.availability[toDay][toSlot]) throw Error(`${teacher.label} está indisponível nessa posição.`);
+    if (!teacher.availability[toDay][toSlot] || !withinHours(teacher,toDay,period)) throw Error(`${teacher.label} está indisponível nessa posição.`);
     if (teacher.cells[toDay][toSlot]) throw Error(`${teacher.label} já tem um compromisso nessa posição.`);
   }
   if (shift.teachers.some(t => t.cells[toDay][toSlot] === group.value)) throw Error(`A turma ${group.value} já está ocupada nessa posição.`);

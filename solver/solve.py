@@ -22,6 +22,7 @@ def solve(problem):
         return {"status": "input_issues", "issues": problem["issues"], "assignments": []}
     model = cp_model.CpModel()
     variables, resource_vars, class_vars = {}, {}, {}
+    exclusive_slots, subject_days = {}, {}
     load_day_vars, moved = {}, []
     for bucket in problem["buckets"]:
         options = []
@@ -34,12 +35,21 @@ def solve(problem):
                 resource_vars.setdefault(resource, []).append(variable)
             for class_slot in placement["classSlots"]:
                 class_vars.setdefault(class_slot, []).append(variable)
+            for exclusive_slot in placement["exclusiveSlots"]:
+                exclusive_slots.setdefault(exclusive_slot, []).append(variable)
+            if placement["subjectDay"]:
+                subject_days.setdefault(placement["subjectDay"], []).append(variable * bucket["length"])
             load_day_vars.setdefault((bucket["loadId"], placement["day"]), []).append(variable * bucket["length"])
             if not placement["original"]:
                 moved.append(variable * bucket["length"] * len(bucket["teacherIds"]))
         model.add(sum(options) == bucket["count"])
     for class_slot in problem["classSlots"]:
         model.add(sum(class_vars.get(class_slot, [])) == 1)
+    for terms in exclusive_slots.values():
+        if len(terms) > 1:
+            model.add_at_most_one(terms)
+    for terms in subject_days.values():
+        model.add(sum(terms) <= 2)
     for lock in problem["locks"]:
         matches = []
         for bucket in problem["buckets"]:
@@ -87,6 +97,9 @@ def solve(problem):
     model.add(total == sum(total_gaps))
     if problem.get("baselineFeasible"):
         model.add(total <= problem["before"]["gapMinutes"])
+    if problem["settings"]["protectTeachers"]:
+        for person in problem["before"]["people"]:
+            model.add(sum(per_person.get(person["personId"], [])) <= person["gapMinutes"])
     worst = model.new_int_var(0, 7200, "worst_teacher_minutes")
     for terms in per_person.values():
         model.add(worst >= sum(terms))

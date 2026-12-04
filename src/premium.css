@@ -124,3 +124,25 @@ button:focus-visible,a:focus-visible,summary:focus-visible { outline:3px solid #
   .module-card { padding:12px }
 }
 @media(prefers-reduced-motion:reduce) { .module-card,.button { transition:none } .module-card:hover { transform:none } }
+
+.teacher-hours-form fieldset { min-width:0; margin:10px 0; padding:6px 12px 10px; border:1px solid var(--line); border-radius:8px }
+.teacher-hours-form input[type=time] { min-width:0; width:100%; font-size:16px }
+.availability-panel>[data-action="teacher-hours"] { margin-bottom:12px }
+.school-table caption { text-align:left; font-size:1rem; font-weight:650; padding:8px }
+.print-teachers { display:none }
+@media print {
+  @page { size:A4 landscape; margin:10mm }
+  body { background:white }
+  .app-shell,.app-shell main#main { padding:0!important; margin:0 }
+  .app-header,.app-footer,.module-main>*:not(.school-board),.school-board .school-days,
+  .school-board .school-mobile,.school-board .panel-heading p,.school-board .panel-heading button,#toast { display:none!important }
+  .school-board { margin:0; border:0; overflow:visible }
+  .school-board .panel-heading { padding:0 0 8px }
+  .school-board .school-table { display:block; padding:0; overflow:visible }
+  .school-table table { table-layout:fixed; min-width:0; border-collapse:collapse }
+  .school-table th,.school-table td { padding:4px; border:1px solid #bbc7c7; font-size:9pt; color:#111; background:white }
+  .school-table tr { break-inside:avoid }
+  .school-table td small { display:block; white-space:nowrap }
+  .school-table button { padding:0 }
+  .school-table.print-teachers th:first-child { width:20% }
+}

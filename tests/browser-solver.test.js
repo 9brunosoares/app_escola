@@ -3,9 +3,54 @@ import assert from 'node:assert/strict';
 import load from 'highs';
 import {createWorkspace} from '../src/model.js';
 import {solveInBrowser} from '../src/browser-solver.js';
+import {analyzeSchedule, prepareGeneration} from '../src/generation-model.js';
 function fixture(){
   const names=['ALICE','BEATRIZ','CARLA'],cells=[['6A','','6B'],['6B','6A','6A'],['','6B','']];
   return createWorkspace({schemaVersion:1,title:'Teste',sourcePeriod:'Dados fictícios',demo:true,sources:[],legend:[],pending:[],shifts:[{id:'morning',label:'Manhã',slots:3,timing:{start:'07:00',duration:45,breakAfter:0,breakMinutes:0},teachers:names.map((label,i)=>({id:`teacher-${i}`,label,cells:Array.from({length:5},(_,d)=>d===0?cells[i]:Array(3).fill('')),availability:Array.from({length:5},(_,d)=>Array(3).fill(d===0))}))}]}).draft;
 }
 
 test('motor WebAssembly reduz janelas e respeita indisponibilidade',async()=>{const p=fixture();const r=await solveInBrowser(p,{seconds:2},load);assert.equal(r.after.gapMinutes,0);p.shifts[0].teachers[0].availability[0][0]=false;const s=await solveInBrowser(p,{seconds:2},load);assert.ok(s.plan);assert.equal(s.plan.shifts[0].teachers[0].cells[0][0],'');});
+
+test('HL mantém a posição reservada e fica fora da presença e da espera',()=>{
+  const plan=fixture();
+  const teacher=plan.shifts[0].teachers[0];
+  teacher.cells[0]=['6A','','HL'];
+  assert.equal(analyzeSchedule(plan).people.find(p=>p.personId===teacher.personId).gapMinutes,0);
+  teacher.cells[0]=['HA','HL','6B'];
+  assert.equal(analyzeSchedule(plan).people.find(p=>p.personId===teacher.personId).gapMinutes,0);
+});
+
+test('limites de chegada respeitam o início real de cada turma',()=>{
+  const plan=fixture();
+  const shift=plan.shifts[0],teacher=shift.teachers[0];
+  teacher.cells[0][0]='4A';
+  plan.teachingLoads=undefined;
+  plan.classCoverage=undefined;
+  shift.fundamentalOneTiming={...shift.timing,start:'07:20'};
+  teacher.hours=[{start:'07:10',end:''},null,null,null,null];
+  const problem=prepareGeneration(plan);
+  const bucket=problem.buckets.find(b=>b.className==='4A'&&b.teacherIds.includes(teacher.id));
+  assert.ok(bucket.placements.find(p=>p.day===0&&p.start===0));
+  assert.equal(problem.baselineFeasible,true);
+});
+
+test('motor impede três aulas da mesma matéria no mesmo dia',async()=>{
+  const plan=fixture();
+  for(const row of plan.teachingLoads.filter(row=>row.className==='6A'))row.subject='Matemática';
+  assert.equal((await solveInBrowser(plan,{seconds:2},load)).status,'infeasible');
+});
+
+test('motor não reserva a quadra para duas turmas ao mesmo tempo',async()=>{
+  const plan=fixture();
+  for(const row of plan.teachingLoads)row.space='Quadra';
+  assert.equal((await solveInBrowser(plan,{seconds:2},load)).status,'infeasible');
+});
+
+test('proteção individual limita a espera de cada professor',async()=>{
+  const plan=fixture();
+  const result=await solveInBrowser(plan,{seconds:2,protectTeachers:true},load);
+  assert.ok(result.plan);
+  for(const person of result.after.people){
+    assert.ok(person.gapMinutes<=result.before.people.find(p=>p.personId===person.personId).gapMinutes);
+  }
+});
