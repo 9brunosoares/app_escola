@@ -1,4 +1,4 @@
-import {prepareGeneration,auditGeneration} from './generation-model.js';
+import {prepareGeneration,auditGeneration,assignmentsFromReference} from './generation-model.js';
 
 function buildModel(problem) {
   const integers=[], rows=[], cost=[], assignments=[];
@@ -142,13 +142,8 @@ export async function solveInBrowser(plan,options,loadHighs,onProgress=()=>{}){
   };
   if(problem.baselineFeasible)consider(built.original);
   if(options.initialPlacements){
-    const shiftSlots=new Map(problem.plan.shifts.map(shift=>[shift.id,shift.slots]));
-    const initial=built.assignments.flatMap((assignment,index)=>{
-      const bucket=problem.buckets[assignment.bucket],place=bucket.placements[assignment.placement];
-      const positions=options.initialPlacements[JSON.stringify([bucket.loadId,bucket.length])];
-      const code=place.day*shiftSlots.get(bucket.shiftId)+place.start;
-      return positions?.includes(code)?[index]:[];
-    });
+    const matches=new Set(assignmentsFromReference(problem,options.initialPlacements).map(a=>a.bucket+':'+a.placement));
+    const initial=built.assignments.flatMap((a,index)=>matches.has(a.bucket+':'+a.placement)?[index]:[]);
     consider(initial);
   }
   try{

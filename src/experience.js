@@ -20,7 +20,8 @@ export function homePage(workspace) {
   const plan = workspace.draft;
   const count = overview(plan);
   const {metrics, applied} = weekSummary(workspace);
-  const state = applied ? 'Proposta aplicada' : workspace.generationReport ? 'Rascunho alterado · recalcule' : 'Sem proposta aplicada';
+  const published=applied&&workspace.generationReport.source==='published-reference';
+  const state = applied ? published?'Proposta de referência':'Proposta aplicada' : workspace.generationReport ? 'Rascunho alterado · recalcule' : 'Sem proposta aplicada';
   const modules = [
     ['teachers', 'people', 'Professores', count.teachers, 'professores e funções', 'Disponibilidade e atividades'],
     ['classes', 'classes', 'Turmas', count.classes, 'turmas', 'Turnos e horários das salas'],
@@ -36,8 +37,8 @@ export function homePage(workspace) {
       <div class="home-heading-copy"><h1 id="home-title">Montar a grade</h1>
         <p>${plan.demo?'Confira os dados do exemplo e gere uma proposta.':'Confira os dados e gere uma proposta.'}</p>
       </div>
-      <span class="school-clock" aria-hidden="true">
-        <span class="clock-dial">
+      <span class="school-clock" role="img" aria-label="Hora local">
+        <span class="clock-dial" aria-hidden="true">
           <span class="clock-numeral clock-12">12</span><span class="clock-numeral clock-3">3</span>
           <span class="clock-numeral clock-6">6</span><span class="clock-numeral clock-9">9</span>
           <span class="clock-hand clock-hour"></span><span class="clock-hand clock-minute"></span>
@@ -53,8 +54,9 @@ export function homePage(workspace) {
         <span class="module-count"><b>${value}</b> ${unit}</span>
       </button>`).join('')}</div>
     <div class="proposal-bar">
-      <button class="button generate-action" data-action="generate">${icon('sparkle',20)} Gerar melhor grade</button>
-      <p>Você compara antes de aplicar.</p>
+      ${published?`<button class="button generate-action" data-action="page" data-page="schedule">${icon('check',20)} Ver melhor proposta</button>
+      <button class="text-button" data-action="generate">Gerar outra proposta</button>`: `<button class="button generate-action" data-action="generate">${icon('sparkle',20)} Gerar melhor grade</button>
+      <p>Você compara antes de aplicar.</p>`}
     </div>
     <div class="current-grade">
       <div><h2>Horário atual</h2><p>${waiting}.${longest?' Maior intervalo: '+duration(longest)+'.':''}</p><small>${state}${plan.demo?' · Exemplo fictício':''}</small></div>

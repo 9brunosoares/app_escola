@@ -7,9 +7,10 @@ import { renderGenerationReport } from './generator-ui.js';
 import {homePage, classesPage, teacherDetails, icon as mark, schoolBoard} from './experience.js';
 
 import {windowDetails} from './week-view.js';
+import {canOpenReferenceProposal,openReferenceProposal} from './reference-proposal.js';
 
 const root = document.querySelector('#app');
-let workspace, toastTimer, saveIssue=false;
+let workspace, toastTimer, schoolClockTimer, saveIssue=false;
 const ui = { page:'home', shift:'tarde', teacher:null, mode:'teacher', turma:'', day:0, reference:false, query:'' };
 const svg = (name, size=20) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${{
   calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18M7 15h3m4 0h3M7 18h3"/>',
@@ -140,7 +141,28 @@ function rulesPage() {
       :timingForm(shift,'timing',shift.label)).join('')}</div></section>
     <section class="panel sources-panel"><div class="panel-heading"><div><h2>Documentos de referência</h2><p>Os originais são preservados. Alterações ficam no rascunho do navegador.</p></div></div>${(plan.sources||[]).map(s=>`<div class="source-row">${svg('calendar',18)}<span>${esc(s.name)}</span><span class="pill">Importado</span></div>`).join('')||'<p class="section-note">Exemplo fictício, sem documentos importados.</p>'}<p class="section-note">Variações claras de nome já estão associadas ao mesmo professor entre turnos; as grafias originais foram preservadas. O horário de 2026 serve como referência; a carga do próximo ano permanece a confirmar.</p></section></div>`;
 }
-function render() { normalizeSelection();history.replaceState(null,'',routeUrl());root.innerHTML=header()+(ui.page==='home'?homePage(workspace):ui.page==='classes'?classesPage(currentPlan(),currentShift(),ui.turma):ui.page==='schedule'?schedule():ui.page==='teachers'?teachersPage():ui.page==='loads'?renderLoadEditor(currentPlan(),currentShift(),ui.turma):rulesPage())+footer(); }
+function render() {
+  normalizeSelection();
+  history.replaceState(null,'',routeUrl());
+  root.innerHTML=header()+(ui.page==='home'?homePage(workspace):ui.page==='classes'?classesPage(currentPlan(),currentShift(),ui.turma):ui.page==='schedule'?schedule():ui.page==='teachers'?teachersPage():ui.page==='loads'?renderLoadEditor(currentPlan(),currentShift(),ui.turma):rulesPage())+footer();
+  clearInterval(schoolClockTimer);
+  const clock=root.querySelector('.school-clock');
+  if(clock){
+    const update=()=>{
+      const now=new Date();
+      const seconds=now.getSeconds();
+      const minutes=now.getMinutes()+seconds/60;
+      clock.style.setProperty('--hour-angle',(now.getHours()%12*30+minutes*.5)+'deg');
+      clock.style.setProperty('--minute-angle',minutes*6+'deg');
+      clock.style.setProperty('--second-angle',seconds*6+'deg');
+      const time=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+      clock.setAttribute('aria-label','Hora local: '+time);
+      clock.title='Hora local: '+time;
+    };
+    update();
+    schoolClockTimer=setInterval(update,1000);
+  }
+}
 
 
 function editCell(day,slot) {
@@ -181,7 +203,7 @@ async function importFile(file) {
     const incoming=validateWorkspace(JSON.parse(await file.text()));
     const count=incoming.draft.shifts.reduce((n,s)=>n+s.teachers.length,0);
     const d=dialog(`<div class="modal-eyebrow">IMPORTAR PLANEJAMENTO</div><h2>Usar o arquivo selecionado?</h2><p>${count} registros de professores em ${incoming.draft.shifts.length} turnos.</p><p>O arquivo substituirá o planejamento deste navegador. Você pode exportar uma cópia do atual antes de continuar.</p><div class="modal-actions"><button type="button" class="button secondary" data-action="export">Exportar o atual</button><button type="button" class="button primary" id="confirm-import">Usar este planejamento</button></div>`);
-    d.querySelector('#confirm-import').onclick=()=>{workspace=clone(incoming);ui.reference=false;ui.teacher=null;save();d.close();render();toast('Planejamento importado.');};
+    d.querySelector('#confirm-import').onclick=()=>{workspace={...clone(incoming),referenceProposalOpened:true};ui.reference=false;ui.teacher=null;save();d.close();render();toast('Planejamento importado.');};
   } catch(error) { toast(error instanceof SyntaxError?'O arquivo selecionado não é um JSON válido.':error.message); }
 }
 
@@ -229,7 +251,7 @@ document.addEventListener('click',event=>{
   if(action==='import'){document.querySelector('#import-file').click();return;}
   if(action==='reset'){
     const d=dialog('<h2>Restaurar a referência?</h2><p>Os ajustes de aulas, disponibilidades e premissas deste rascunho serão substituídos pela referência importada. Exporte uma cópia se quiser guardá-los.</p><div class="modal-actions"><button type="button" class="button secondary" data-action="close-modal">Cancelar</button><button type="button" class="button primary" id="confirm-reset">Restaurar rascunho</button></div>');
-    d.querySelector('#confirm-reset').onclick=()=>{workspace.draft=clone(workspace.baseline);save();d.close();render();toast('Rascunho restaurado.');};
+    d.querySelector('#confirm-reset').onclick=()=>{workspace.draft=clone(workspace.baseline);workspace.referenceProposalOpened=true;save();d.close();render();toast('Rascunho restaurado.');};
   }
 });
 document.addEventListener('change',event=>{
@@ -278,17 +300,35 @@ document.addEventListener('submit',event=>{
 });
 
 
+async function readLocalAsset(path) {
+  const response=await fetch(path,{signal:AbortSignal.timeout(5000)});
+  if(!response.ok)throw Error('Referência indisponível');
+  return response.json();
+}
+
 async function boot() {
-  let notice='';
+  let notice='',seedWorkspace=null,needsSave=false;
+  const readSeed=async()=>createWorkspace(await readLocalAsset(new URL('./school-seed.json',import.meta.url)));
   try { const saved=localStorage.getItem(STORAGE_KEY);if(saved)workspace=validateWorkspace(JSON.parse(saved)); } catch { notice='O planejamento salvo não pôde ser lido. A referência foi carregada; o registro anterior permanece no navegador até você salvar uma alteração.'; }
   if(!workspace||workspace.draft.demo){
     try {
-      const response=await fetch(new URL('./school-seed.json',import.meta.url),{signal:AbortSignal.timeout(8000)});if(!response.ok)throw Error('Referência indisponível');
-      const seed=await response.json();
+      seedWorkspace=await readSeed();
       if(workspace){try{localStorage.setItem(STORAGE_KEY+':exemplo-anterior',JSON.stringify(workspace));}catch{}notice='Carregamos os horários enviados como ponto de partida. O exemplo anterior foi preservado neste aparelho.';}
-      workspace=createWorkspace(seed);save();
+      workspace=seedWorkspace;
+      needsSave=true;
     }catch{if(!workspace){const {demoPlan}=await import('./demo.js');workspace=createWorkspace(demoPlan());}}
   }
+  if(canOpenReferenceProposal(workspace)){
+    try {
+      seedWorkspace??=await readSeed();
+      if(JSON.stringify(seedWorkspace.draft)===JSON.stringify(workspace.draft)){
+        const initial=await readLocalAsset(new URL('./school-incumbent.json',import.meta.url));
+        const withProposal=openReferenceProposal(workspace,initial);
+        if(withProposal!==workspace){workspace=withProposal;needsSave=true;}
+      }
+    }catch{/* The timetable can still open when the proposal file is unavailable. */}
+  }
+  if(needsSave)save();
   // Update obsolete explanatory copy without touching saved scheduling inputs.
   const reportWasCurrent=workspace.generationReport?.signature===JSON.stringify(workspace.draft);
   for(const plan of [workspace.baseline,workspace.draft])for(const pending of plan.pending){

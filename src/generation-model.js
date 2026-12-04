@@ -186,6 +186,18 @@ export function materializeGeneration(problem,assignments){
   }
   return plan;
 }
+
+export function assignmentsFromReference(problem,placements){
+  const shiftSlots=new Map(problem.plan.shifts.map(shift=>[shift.id,shift.slots]));
+  return problem.buckets.flatMap(bucket=>{
+    const positions=placements[JSON.stringify([bucket.loadId,bucket.length])];
+    if(!Array.isArray(positions))return [];
+    const slots=shiftSlots.get(bucket.shiftId);
+    return bucket.placements.flatMap((place,index)=>positions.includes(place.day*slots+place.start)
+      ?[{bucket:bucket.id,placement:index}]:[]);
+  });
+}
+
 export function auditGeneration(problem,assignments){
   const seen=new Set(),counts=new Map(),classSlots=new Map(),occupied=new Set(),exclusiveSlots=new Set(),subjectDays=new Map();
   for(const assignment of assignments){

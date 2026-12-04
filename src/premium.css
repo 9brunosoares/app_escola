@@ -60,9 +60,9 @@ body{background:var(--paper)}.app-shell{max-width:1440px;margin:auto;padding:0 5
 .clock-3,.clock-9 { top:50%; transform:translateY(-50%) }
 .clock-12 { top:14% } .clock-6 { bottom:14% } .clock-3 { right:15% } .clock-9 { left:15% }
 .clock-hand { position:absolute; bottom:50%; left:50%; transform-origin:50% 100%; border-radius:99px; background:#214e45 }
-.clock-hour { width:5%; height:24%; transform:translateX(-50%) rotate(-55deg) }
-.clock-minute { width:3.4%; height:34%; transform:translateX(-50%) rotate(57deg) }
-.clock-second { width:1.8%; min-width:1px; height:36%; background:#c95642; transform:translateX(-50%) rotate(155deg) }
+.clock-hour { width:5%; height:24%; transform:translateX(-50%) rotate(var(--hour-angle,0deg)) }
+.clock-minute { width:3.4%; height:34%; transform:translateX(-50%) rotate(var(--minute-angle,0deg)) }
+.clock-second { width:1.8%; min-width:1px; height:36%; background:#c95642; transform:translateX(-50%) rotate(var(--second-angle,0deg)) }
 .home-heading h1 { color:var(--navy); font-size:clamp(2rem,3.7vw,3.4rem); line-height:1.08; letter-spacing:-.052em; font-weight:650 }
 .home-heading p,.proposal-bar p,.current-grade p { color:#50646b; font-size:1rem; line-height:1.5 }
 .home-heading p { margin-top:9px }
@@ -121,14 +121,12 @@ button:focus-visible,a:focus-visible,summary:focus-visible { outline:3px solid #
 .assembly-motion i { width:8px; height:8px; background:#216d65; border-radius:2px }
 .assembly-motion i:last-child { background:#68954d }
 @media(prefers-reduced-motion:no-preference) {
-  .clock-second { animation:clock-settle 1.25s cubic-bezier(.15,.8,.25,1) both }
   .modal[open] { animation:sheet-arrive .18s ease-out }
   .assembly-motion i { animation:assemble 1.25s ease-in-out infinite alternate }
   .assembly-motion i:nth-child(2) { animation-delay:.2s }
   .assembly-motion i:nth-child(3) { animation-delay:.4s }
   .assembly-motion i:nth-child(4) { animation-delay:.6s }
 }
-@keyframes clock-settle { from { transform:translateX(-50%) rotate(70deg) } to { transform:translateX(-50%) rotate(155deg) } }
 @keyframes sheet-arrive { from { opacity:0; transform:translateY(7px) } to { opacity:1; transform:translateY(0) } }
 @keyframes assemble { from { opacity:.4; transform:translateY(2px) } to { opacity:1; transform:translateY(-2px) } }
 @media(max-width:980px) {
@@ -157,6 +155,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible { outline:3px solid #
   .module-card::after { top:calc(50% - 3px); right:17px; width:6px; height:6px }
   .module-count { display:none }
   .proposal-bar { display:grid; gap:7px; margin:16px 0 22px; text-align:center }
+  .proposal-bar .text-button { justify-self:center }
   .proposal-bar p { font-size:.85rem }
   .current-grade { display:block; padding:15px 0 0 }
   .current-grade p { font-size:.9rem }
