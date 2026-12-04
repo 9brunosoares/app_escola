@@ -21,8 +21,48 @@ body{background:var(--paper)}.app-shell{max-width:1440px;margin:auto;padding:0 5
 .app-header .brand img { width:39px; height:39px }
 .app-header .brand>span,.app-header .brand-light { font-size:28px }
 .app-header .button { min-height:44px }
-.workspace-section { padding:clamp(28px,4vw,58px) 0 32px }
-.home-heading { margin:0 0 clamp(19px,2.6vw,38px) }
+.workspace-section { padding:clamp(22px,2.8vw,39px) 0 32px }
+.home-heading {
+  position:relative; isolation:isolate; overflow:hidden;
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:24px;
+  margin:0 0 19px; padding:19px clamp(22px,4vw,54px); border-radius:19px; border:1px solid #d7e7dc;
+  background:linear-gradient(100deg,#f0f7e9 23%,#e1f0e7 91%);
+}
+.home-heading::before {
+  content:""; position:absolute; inset:0; z-index:-1;
+  background-image:linear-gradient(#467c681a 1px,transparent 1px),linear-gradient(90deg,#467c681a 1px,transparent 1px);
+  background-size:17px 17px; mask-image:linear-gradient(90deg,transparent 26%,black 89%);
+}
+.home-heading-copy { position:relative; z-index:1 }
+.school-clock {
+  position:relative; display:grid; place-items:center; color:#264e46;
+  width:clamp(96px,10vw,132px); aspect-ratio:1; margin-right:clamp(6px,2vw,34px);
+  border:1px solid #3b7468; border-radius:50%; background:#214e45;
+  box-shadow:0 3px 0 #133c37,0 9px 18px #15392b33, inset 0 0 0 2px #7ba39178;
+  transform:rotate(-9deg);
+}
+.clock-dial {
+  position:relative; display:block; width:85%; height:85%;
+  border-radius:50%; background:radial-gradient(circle at 30% 23%,#fffef5,#f4ebce);
+  box-shadow:inset 0 2px 4px #4a554c45;
+}
+.clock-dial::before {
+  content:""; position:absolute; inset:5%; border-radius:50%;
+  background:repeating-conic-gradient(from -1deg,#39665b 0deg 2deg,transparent 2deg 30deg);
+  mask-image:radial-gradient(circle,transparent 60%,black 62%);
+}
+.clock-dial::after {
+  content:""; position:absolute; inset:46.5%; border-radius:50%; background:#c95642;
+  box-shadow:0 0 0 1px #f9efcf;
+}
+.clock-numeral { position:absolute; font-size:clamp(.63rem,.85vw,.82rem); line-height:1; font-weight:700; font-variant-numeric:tabular-nums }
+.clock-12,.clock-6 { left:50%; transform:translateX(-50%) }
+.clock-3,.clock-9 { top:50%; transform:translateY(-50%) }
+.clock-12 { top:14% } .clock-6 { bottom:14% } .clock-3 { right:15% } .clock-9 { left:15% }
+.clock-hand { position:absolute; bottom:50%; left:50%; transform-origin:50% 100%; border-radius:99px; background:#214e45 }
+.clock-hour { width:5%; height:24%; transform:translateX(-50%) rotate(-55deg) }
+.clock-minute { width:3.4%; height:34%; transform:translateX(-50%) rotate(57deg) }
+.clock-second { width:1.8%; min-width:1px; height:36%; background:#c95642; transform:translateX(-50%) rotate(155deg) }
 .home-heading h1 { color:var(--navy); font-size:clamp(2rem,3.7vw,3.4rem); line-height:1.08; letter-spacing:-.052em; font-weight:650 }
 .home-heading p,.proposal-bar p,.current-grade p { color:#50646b; font-size:1rem; line-height:1.5 }
 .home-heading p { margin-top:9px }
@@ -41,13 +81,13 @@ body{background:var(--paper)}.app-shell{max-width:1440px;margin:auto;padding:0 5
   --accent:#267c77; --tint:#e4f4ef;
   display:grid; grid-template-rows:auto auto 1fr auto; justify-items:start;
   position:relative; min-width:0; text-align:left; padding:21px; border-radius:15px;
-  border:1px solid #d4dee0; color:#203842; background:linear-gradient(135deg,#fff 63%,#f8fafb);
+  border:1px solid #d4dee0; color:#203842; background:linear-gradient(138deg,#fff 48%,var(--tint) 150%);
   box-shadow:0 1px 2px #17333c08; transition:transform .2s,box-shadow .2s,border-color .2s;
 }
 .card-classes { --accent:#526cad; --tint:#e8eefb }
 .card-loads { --accent:#8466a2; --tint:#f1eafa }
 .card-rules { --accent:#9b632c; --tint:#fbefdf }
-.module-icon { display:grid; place-items:center; width:44px; height:44px; border-radius:13px; background:var(--tint); color:var(--accent); margin-bottom:19px }
+.module-icon { display:grid; place-items:center; width:44px; height:44px; border:1px solid color-mix(in srgb,var(--accent) 16%,transparent); border-radius:13px; background:var(--tint); color:var(--accent); margin-bottom:19px }
 .module-card::after { content:""; position:absolute; right:23px; top:37px; width:7px; height:7px; border:solid #72858a; border-width:1.5px 1.5px 0 0; transform:rotate(45deg) }
 .module-card-title { font-size:clamp(1.13rem,1.5vw,1.4rem); line-height:1.25; font-weight:640; letter-spacing:-.035em }
 .module-description { margin:6px 0 20px; color:#53676d; font-size:.91rem; line-height:1.5 }
@@ -81,12 +121,14 @@ button:focus-visible,a:focus-visible,summary:focus-visible { outline:3px solid #
 .assembly-motion i { width:8px; height:8px; background:#216d65; border-radius:2px }
 .assembly-motion i:last-child { background:#68954d }
 @media(prefers-reduced-motion:no-preference) {
+  .clock-second { animation:clock-settle 1.25s cubic-bezier(.15,.8,.25,1) both }
   .modal[open] { animation:sheet-arrive .18s ease-out }
   .assembly-motion i { animation:assemble 1.25s ease-in-out infinite alternate }
   .assembly-motion i:nth-child(2) { animation-delay:.2s }
   .assembly-motion i:nth-child(3) { animation-delay:.4s }
   .assembly-motion i:nth-child(4) { animation-delay:.6s }
 }
+@keyframes clock-settle { from { transform:translateX(-50%) rotate(70deg) } to { transform:translateX(-50%) rotate(155deg) } }
 @keyframes sheet-arrive { from { opacity:0; transform:translateY(7px) } to { opacity:1; transform:translateY(0) } }
 @keyframes assemble { from { opacity:.4; transform:translateY(2px) } to { opacity:1; transform:translateY(-2px) } }
 @media(max-width:980px) {
@@ -100,9 +142,12 @@ button:focus-visible,a:focus-visible,summary:focus-visible { outline:3px solid #
   .header-end { gap:7px }
   .header-end .save-indicator { display:none }
   .app-header .button { padding:9px 12px; font-size:.83rem }
-  .workspace-section { padding:24px 0 20px }
-  .home-heading { margin-bottom:17px }
-  .home-heading p { margin-top:6px }
+  .workspace-section { padding:15px 0 20px }
+  .home-heading { margin-bottom:13px; padding:13px 15px; gap:8px; border-radius:14px }
+  .home-heading h1 { font-size:clamp(1.6rem,6.8vw,2rem) }
+  .home-heading p { margin-top:5px; font-size:.875rem; line-height:1.4 }
+  .school-clock { width:62px; margin-right:1px }
+  .clock-numeral { font-size:.53rem }
   .module-cards { grid-template-columns:1fr; gap:8px }
   .module-card { grid-template-columns:42px minmax(0,1fr) 10px; grid-template-rows:auto auto; column-gap:12px; row-gap:2px; padding:11px 14px; border-radius:13px; min-height:66px; align-content:center }
   .module-icon { grid-area:1 / 1 / 3 / 2; align-self:center; width:40px; height:40px; border-radius:12px; margin:0 }
@@ -120,6 +165,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible { outline:3px solid #
   .app-footer>span:last-child { margin:0; font-size:.76rem }
 }
 @media(max-width:370px) {
+  .school-clock { width:52px }
   .app-header .button svg { display:none }
   .module-card { padding:12px }
 }

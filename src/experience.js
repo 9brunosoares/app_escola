@@ -32,8 +32,19 @@ export function homePage(workspace) {
     : affected===1?'1 professor ou função com espera de mais de 1 hora seguida'
     : `${affected} professores ou funções com espera de mais de 1 hora seguida`;
   return `<section class="workspace-section" aria-labelledby="home-title">
-    <div class="home-heading"><h1 id="home-title">Montar a grade</h1>
-      <p>${plan.demo?'Confira os dados do exemplo e gere uma proposta.':'Confira os dados da escola e gere uma proposta.'}</p></div>
+    <div class="home-heading">
+      <div class="home-heading-copy"><h1 id="home-title">Montar a grade</h1>
+        <p>${plan.demo?'Confira os dados do exemplo e gere uma proposta.':'Confira os dados e gere uma proposta.'}</p>
+      </div>
+      <span class="school-clock" aria-hidden="true">
+        <span class="clock-dial">
+          <span class="clock-numeral clock-12">12</span><span class="clock-numeral clock-3">3</span>
+          <span class="clock-numeral clock-6">6</span><span class="clock-numeral clock-9">9</span>
+          <span class="clock-hand clock-hour"></span><span class="clock-hand clock-minute"></span>
+          <span class="clock-hand clock-second"></span>
+        </span>
+      </span>
+    </div>
     <div class="module-cards">${modules.map(([page, symbol, title, value, unit, description])=>`
       <button class="module-card card-${page}" data-action="page" data-page="${page}">
         <span class="module-icon">${icon(symbol,24)}</span>
