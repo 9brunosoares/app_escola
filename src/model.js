@@ -95,7 +95,18 @@ export function validateWorkspace(value) {
   validatePlan(value.baseline); validatePlan(value.draft);
   if (JSON.stringify(value.baseline.shifts.map(s => [s.id, s.slots])) !== JSON.stringify(value.draft.shifts.map(s => [s.id, s.slots]))) throw Error('Os turnos do rascunho diferem da referência.');
   const baseline=initializeCurriculum(updateSchoolReference(normalizeIdentities(value.baseline))),draft=updateSchoolReference(normalizeIdentities(value.draft));draft.classCoverage??=clone(baseline.classCoverage);
-  return {...value,baseline,draft:initializeCurriculum(draft)};
+  const workspace={...value,baseline,draft:initializeCurriculum(draft)};
+  const report=workspace.generationReport;
+  if(report&&(!validReportMetrics(report.before)||!validReportMetrics(report.after)||typeof report.signature!=='string'))delete workspace.generationReport;
+  return workspace;
+}
+
+function validReportMetrics(metrics) {
+  const nonnegative=value=>Number.isInteger(value)&&value>=0;
+  return nonnegative(metrics?.gapMinutes)&&nonnegative(metrics.windowCount)&&
+    Array.isArray(metrics.people)&&metrics.people.every(person=>typeof person?.personId==='string'&&
+      typeof person.label==='string'&&nonnegative(person.gapMinutes)&&Array.isArray(person.days)&&
+      person.days.every(day=>Array.isArray(day?.windows)&&day.windows.every(window=>nonnegative(window?.minutes))));
 }
 
 export function validHours(range) {

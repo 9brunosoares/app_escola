@@ -1,5 +1,6 @@
 import { DAYS, STORAGE_KEY, clone, escapeHtml as esc, isClass, stats, classNames, internalEmpty, gapCount, createWorkspace, validateWorkspace, proposedTime, pendingCount, validHours, activityClockClass } from './model.js';
 import { groupAt, moveGroup } from './optimizer.js';
+import { assertTeacherCanAttend } from './generation-model.js';
 import { linkedTeacherRecords, teacherInShift, teacherMatchesQuery } from './identities.js';
 import { renderLoadEditor, loadAction, loadChange, loadSubmit } from './load-editor.js';
 import { renderGenerationReport } from './generator-ui.js';
@@ -161,7 +162,8 @@ function saveActivity(form){
     if(!removing){
       if(!code||isClass(code))throw Error('Use uma descrição ou sigla de atividade, como HA.');
       if(t.cells[day][slot]&&!(oldDay===day&&oldSlot===slot))throw Error('Já existe um compromisso nesse horário. Escolha um horário livre ou reorganize a grade primeiro.');
-      if(!t.availability[day][slot])throw Error('O professor está indisponível nesse horário. Revise a disponibilidade antes de adicionar o compromisso.');
+      assertTeacherCanAttend(workspace.draft,draftShift(),t,day,slot,code,{day:oldDay,slot:oldSlot});
+      if(workspace.draft.legend.length>=100&&!workspace.draft.legend.some(l=>l.code===code))throw Error('A legenda já tem 100 atividades. Use uma sigla cadastrada.');
     }
     if(oldDay>=0)t.cells[oldDay][oldSlot]='';
     if(!removing){t.cells[day][slot]=code;if(!workspace.draft.legend.some(l=>l.code===code))workspace.draft.legend.push({code,label:code,confirmed:false});}
@@ -256,7 +258,7 @@ document.addEventListener('submit',event=>{
   if(form.dataset.form==='activity'){form._remove=event.submitter?.name==='remove';saveActivity(form);return;}
   const fields=new FormData(form);
   if(form.dataset.form==='move'){
-    try { moveGroup(draftShift(),ui.teacher,Number(form.dataset.day),Number(form.dataset.slot),Number(fields.get('day')),Number(fields.get('slot')));save();form.closest('dialog').close();render();toast('Aula movida no rascunho.'); }catch(error){form.querySelector('.form-error').textContent=error.message;}
+    try { moveGroup(draftShift(),ui.teacher,Number(form.dataset.day),Number(form.dataset.slot),Number(fields.get('day')),Number(fields.get('slot')),workspace.draft);save();form.closest('dialog').close();render();toast('Aula movida no rascunho.'); }catch(error){form.querySelector('.form-error').textContent=error.message;}
   }
   if(form.dataset.form==='teacher-hours'){
     const hours=DAYS.map((_,d)=>({start:fields.get('start-'+d),end:fields.get('end-'+d)}));

@@ -10,6 +10,28 @@ export function periodTimes(shift,className){
 }
 const overlapsSlice = (period,start,end) => period.start <= start && period.end >= end;
 const teacherKey = (shift,teacher) => teacher.personId || `${shift.id}:${teacher.id}`;
+export const subjectKey = subject => subject?.trim().normalize('NFC').replace(/\s+/g,' ').toLocaleLowerCase('pt-BR');
+
+export function assertTeacherCanAttend(plan,shift,teacher,day,slot,value,previous) {
+  if (isFreePeriod(value)) return;
+  const period=periodTimes(shift,isClass(value)?value:activityClockClass(teacher))[slot];
+  if (!teacher.availability[day][slot]||!withinHours(teacher,day,period)) {
+    throw Error(`${teacher.label} está indisponível nesse horário.`);
+  }
+  for (const otherShift of plan.shifts) {
+    for (const other of otherShift.teachers) {
+      if (teacherKey(otherShift,other)!==teacherKey(shift,teacher)) continue;
+      for (const [index,commitment] of other.cells[day].entries()) {
+        if(!commitment||isFreePeriod(commitment))continue;
+        if(otherShift.id===shift.id&&other.id===teacher.id&&previous?.day===day&&previous.slot===index)continue;
+        const occupied=periodTimes(otherShift,isClass(commitment)?commitment:activityClockClass(other))[index];
+        if(period.start<occupied.end&&occupied.start<period.end) {
+          throw Error(`${teacher.label} já tem um compromisso nesse horário em ${otherShift.label}.`);
+        }
+      }
+    }
+  }
+}
 
 export function collectBlocks(plan,keepBlocks=true){
   const blocks=[];
@@ -102,7 +124,7 @@ export function prepareGeneration(input,options={}){
   for(const load of plan.teachingLoads){
     if(!load.lessons)continue;
     const shift=plan.shifts.find(s=>s.id===load.shiftId),team=load.teacherIds.map(id=>shift.teachers.find(t=>t.id===id)),times=periodTimes(shift,load.className);
-    const subject=load.subject?.trim().normalize('NFC').replace(/\s+/g,' ').toLocaleLowerCase('pt-BR');
+    const subject=subjectKey(load.subject);
     const prior=original.filter(b=>loadKey(b.shiftId,b.className,b.teacherIds)===loadKey(load.shiftId,load.className,load.teacherIds));
     const pieces=[];let remaining=load.lessons;
     for(const block of prior){if(!remaining)break;const length=Math.min(remaining,block.length);pieces.push({...block,length});remaining-=length;}

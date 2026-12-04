@@ -18,3 +18,11 @@ test('horário proposto respeita duração e pausa e recusa valores impossíveis
   const shift=demoPlan().shifts[0]; assert.equal(proposedTime(shift,0),'07:00–07:45');assert.equal(proposedTime(shift,3),'09:35–10:20');
   shift.timing.start='99:00';assert.equal(proposedTime(shift,0),'');
 });
+
+test('cópia com comparação incompleta recupera a grade sem quebrar a abertura',()=>{
+  const workspace=createWorkspace(demoPlan());
+  workspace.generationReport={signature:JSON.stringify(workspace.draft),before:{gapMinutes:45}};
+  const imported=validateWorkspace(JSON.parse(JSON.stringify(workspace)));
+  assert.deepEqual(imported.draft,workspace.draft);
+  assert.equal(imported.generationReport,undefined);
+});
