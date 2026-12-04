@@ -17,12 +17,10 @@ export function overview(plan){
   return {teachers:new Set(plan.shifts.flatMap(s=>s.teachers.map(t=>t.personId||`${s.id}:${t.id}`))).size,classes:plan.classCoverage.length,lessons:plan.teachingLoads.reduce((n,l)=>n+l.lessons,0),subjects:new Set(plan.teachingLoads.map(l=>l.subject?.trim()).filter(Boolean)).size,unknownSubjects:plan.teachingLoads.filter(l=>l.lessons&&!l.subject?.trim()).length,issues:curriculumIssues(plan)};
 }
 
-function impactMetric(label,before,after) {
+function impactMetric(label,value,detail='') {
   return `<div class="home-metric">
     <dt>${label}</dt>
-    <dd><span class="home-metric-before"><span class="sr-only">Antes: </span>${before}</span>
-      <span class="home-metric-arrow" aria-hidden="true">→</span>
-      <strong><span class="sr-only">Depois: </span>${after}</strong></dd>
+    <dd><strong>${value}</strong>${detail?`<small>${detail}</small>`:''}</dd>
   </div>`;
 }
 
@@ -38,15 +36,11 @@ export function homePage(workspace) {
     ['loads', 'book', 'Aulas por turma', count.lessons, 'aulas semanais', 'Matérias e carga semanal'],
     ['rules', 'clock', 'Rotina da escola', plan.shifts.length, 'turnos', 'Aulas, intervalos e regras']
   ];
-  const {affected,longest}=windowImpact(metrics);
-  const before=applied?windowImpact(workspace.generationReport.before):null;
-  const waiting=affected===0?'Sem janelas de mais de 1 hora seguida'
-    : affected===1?'1 professor ou função com espera de mais de 1 hora seguida'
-    : `${affected} professores ou funções com espera de mais de 1 hora seguida`;
+  const {longWindows,longest}=windowImpact(metrics);
   return `<section class="workspace-section" aria-labelledby="home-title">
-    <div class="home-heading ${before?'has-home-impact':''}">
+    <div class="home-heading">
       <div class="home-heading-copy"><h1 id="home-title">Montar a grade</h1>
-        <p>${before?`${state}${plan.demo?' · Exemplo fictício':''}`:plan.demo?'Confira os dados do exemplo e gere uma proposta.':'Confira os dados e gere uma proposta.'}</p>
+        <p>${state}${plan.demo?' · Exemplo fictício':''}</p>
       </div>
       <span class="school-clock" role="img" aria-label="Hora local">
         <span class="clock-dial" aria-hidden="true">
@@ -56,10 +50,10 @@ export function homePage(workspace) {
           <span class="clock-hand clock-second"></span>
         </span>
       </span>
-      ${before?`<dl class="home-impact" aria-label="Antes e depois da proposta">
-        ${impactMetric('Pessoas com janela de mais de 1h',before.affected,affected)}
-        ${impactMetric('Maior intervalo seguido',duration(before.longest),duration(longest))}
-      </dl>`:''}
+      <dl class="home-impact" aria-label="Indicadores da grade atual">
+        ${impactMetric('Janelas de espera',longWindows,'Mais de 1 hora seguida')}
+        ${impactMetric('Maior período de espera',duration(longest))}
+      </dl>
     </div>
     <div class="module-cards">${modules.map(([page, symbol, title, value, unit, description])=>`
       <button class="module-card card-${page}" data-action="page" data-page="${page}">
@@ -74,7 +68,7 @@ export function homePage(workspace) {
       <p>Você compara antes de aplicar.</p>`}
     </div>
     <div class="current-grade">
-      <div><h2>Horário atual</h2>${before?'':`<p>${waiting}.${longest?' Maior intervalo: '+duration(longest)+'.':''}</p><small>${state}${plan.demo?' · Exemplo fictício':''}</small>`}</div>
+      <h2>Horário atual</h2>
       <button class="text-button" data-action="window-details">Ver janelas</button>
     </div>
   </section>`;

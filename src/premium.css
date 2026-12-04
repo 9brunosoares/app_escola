@@ -34,23 +34,20 @@ body{background:var(--paper)}.app-shell{max-width:1440px;margin:auto;padding:0 5
   background-size:17px 17px; mask-image:linear-gradient(90deg,transparent 26%,black 89%);
 }
 .home-heading-copy { position:relative; z-index:1 }
-.has-home-impact { gap:14px 24px }
-.has-home-impact .school-clock { grid-column:2; grid-row:1 / 3 }
+.home-heading { gap:14px 24px }
+.home-heading .school-clock { grid-column:2; grid-row:1 / 3 }
 .home-impact {
   grid-column:1; display:grid; grid-template-columns:repeat(2,minmax(0,228px));
   gap:12px; margin:0; min-width:0;
 }
 .home-metric {
-  min-width:0; display:flex; flex-direction:column-reverse; justify-content:space-between; gap:6px;
+  min-width:0; display:flex; flex-direction:column-reverse; justify-content:flex-end; gap:6px;
   padding:10px 13px; background:#ffffffd9; border:1px solid #cbded4; border-radius:11px;
 }
 .home-metric dt { font-size:.87rem; color:#3d5950; font-weight:600; line-height:1.2 }
-.home-metric dd {
-  position:relative; margin:0; display:flex; align-items:baseline; gap:8px; color:#426056;
-  font-size:1.05rem; font-variant-numeric:tabular-nums; white-space:nowrap;
-}
-.home-metric-arrow { color:#627d71 }
-.home-metric strong { color:#135c47; font-size:1.7rem; line-height:1; font-weight:720; letter-spacing:-.045em }
+.home-metric dd { margin:0; display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 9px; font-variant-numeric:tabular-nums }
+.home-metric small { color:#4b645a; font-size:.76rem; line-height:1.2 }
+.home-metric strong { color:#135c47; font-size:2rem; line-height:1; font-weight:720; letter-spacing:-.045em; white-space:nowrap }
 .school-clock {
   position:relative; display:grid; place-items:center; color:#264e46;
   width:clamp(96px,10vw,132px); aspect-ratio:1; margin-right:clamp(6px,2vw,34px);
@@ -162,12 +159,13 @@ button:focus-visible,a:focus-visible,summary:focus-visible { outline:3px solid #
   .home-heading h1 { font-size:clamp(1.6rem,6.8vw,2rem) }
   .home-heading p { margin-top:5px; font-size:.875rem; line-height:1.4 }
   .school-clock { width:62px; margin-right:1px }
-  .has-home-impact .school-clock { grid-row:1 }
+  .home-heading .school-clock { grid-row:1 }
   .home-impact { grid-column:1 / -1; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px }
   .home-metric { padding:8px; gap:5px }
   .home-metric dt { font-size:.78rem }
-  .home-metric dd { font-size:.9rem; gap:5px }
-  .home-metric strong { font-size:1.33rem }
+  .home-metric dd { gap:3px 5px }
+  .home-metric strong { font-size:1.55rem }
+  .home-metric small { font-size:.69rem }
   .clock-numeral { font-size:.53rem }
   .module-cards { grid-template-columns:1fr; gap:8px }
   .module-card { grid-template-columns:42px minmax(0,1fr) 10px; grid-template-rows:auto auto; column-gap:12px; row-gap:2px; padding:11px 14px; border-radius:13px; min-height:66px; align-content:center }
@@ -188,12 +186,10 @@ button:focus-visible,a:focus-visible,summary:focus-visible { outline:3px solid #
 }
 @media(max-width:370px) {
   .school-clock { width:52px }
-  .has-home-impact { padding:10px 12px }
-  .home-metric dd { font-size:.8rem; gap:4px }
-  .home-metric strong { font-size:1.16rem }
-  .has-home-impact~.module-cards { gap:7px }
-  .has-home-impact~.module-cards .module-card { min-height:61px; padding-block:9px }
-  .has-home-impact~.proposal-bar { margin-top:12px }
+  .home-heading { padding:10px 12px }
+  .module-cards { gap:7px }
+  .module-cards .module-card { min-height:61px; padding-block:9px }
+  .proposal-bar { margin-top:12px }
   .app-header .button svg { display:none }
   .module-card { padding:12px }
 }
