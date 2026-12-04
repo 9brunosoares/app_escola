@@ -5,6 +5,7 @@ import load from 'highs';
 import {createWorkspace} from '../src/model.js';
 import {solveInBrowser} from '../src/browser-solver.js';
 import {analyzeSchedule, prepareGeneration} from '../src/generation-model.js';
+import {windowImpact} from '../src/week-view.js';
 function fixture(){
   const names=['ALICE','BEATRIZ','CARLA'],cells=[['6A','','6B'],['6B','6A','6A'],['','6B','']];
   return createWorkspace({schemaVersion:1,title:'Teste',sourcePeriod:'Dados fictícios',demo:true,sources:[],legend:[],pending:[],shifts:[{id:'morning',label:'Manhã',slots:3,timing:{start:'07:00',duration:45,breakAfter:0,breakMinutes:0},teachers:names.map((label,i)=>({id:`teacher-${i}`,label,cells:Array.from({length:5},(_,d)=>d===0?cells[i]:Array(3).fill('')),availability:Array.from({length:5},(_,d)=>Array(3).fill(d===0))}))}]}).draft;
@@ -63,4 +64,16 @@ test('referência aproveita uma solução inicial auditada e melhora a espera',a
   const result=await solveInBrowser(draft,{seconds:1,protectTeachers:true,initialPlacements:placements},load);
   assert.equal(result.before.gapMinutes,730);
   assert.ok(result.after.gapMinutes<=60);
+  assert.deepEqual(windowImpact(result.before),{affected:4,longest:200});
+  assert.deepEqual(windowImpact(result.after),{affected:0,longest:20});
+});
+
+test('a janela longa passa de 60 minutos consecutivos e conta cada pessoa uma vez',()=>{
+  const day=(...minutes)=>({windows:minutes.map(value=>({minutes:value}))});
+  const metrics={people:[
+    {days:[day(60)]},
+    {days:[day(40,40)]},
+    {days:[day(61),day(90)]}
+  ]};
+  assert.deepEqual(windowImpact(metrics),{affected:1,longest:90});
 });

@@ -130,6 +130,12 @@ button:focus-visible,a:focus-visible,summary:focus-visible { outline:3px solid #
 .availability-panel>[data-action="teacher-hours"] { margin-bottom:12px }
 .school-table caption { text-align:left; font-size:1rem; font-weight:650; padding:8px }
 .print-teachers { display:none }
+.long-window-comparison { margin:18px 0; padding:16px; border:1px solid #ccded5; border-radius:12px; background:#f0f7f3 }
+.long-window-counts { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:12px 0 }
+.long-window-counts div { display:grid; gap:4px }
+.long-window-counts div+div { padding-left:12px; border-left:1px solid #ccded5 }
+.long-window-counts strong { color:var(--navy); font-size:1.75rem; line-height:1.1 }
+.long-window-counts small,.long-window-comparison p { color:#425b55; font-size:.875rem }
 @media print {
   @page { size:A4 landscape; margin:10mm }
   body { background:white }

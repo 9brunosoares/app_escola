@@ -1,5 +1,5 @@
 import {escapeHtml as esc, DAYS, proposedTime, isClass, timingForClass, activityClockClass} from './model.js';
-import {weekSummary, duration} from './week-view.js';
+import {weekSummary, duration, windowImpact} from './week-view.js';
 import {curriculumIssues} from './curriculum.js';
 
 export const icons={
@@ -27,9 +27,10 @@ export function homePage(workspace) {
     ['loads', 'book', 'Aulas por turma', count.lessons, 'aulas semanais', 'Matérias e carga semanal'],
     ['rules', 'clock', 'Rotina da escola', plan.shifts.length, 'turnos', 'Aulas, intervalos e regras']
   ];
-  const waiting = metrics.windowCount
-    ? `${metrics.windowCount} ${metrics.windowCount===1?'janela':'janelas'} · ${duration(metrics.gapMinutes)} de espera estimada na semana`
-    : 'Nenhuma janela encontrada nos horários considerados';
+  const {affected,longest}=windowImpact(metrics);
+  const waiting=affected===0?'Sem janelas de mais de 1 hora seguida'
+    : affected===1?'1 professor ou função com espera de mais de 1 hora seguida'
+    : `${affected} professores ou funções com espera de mais de 1 hora seguida`;
   return `<section class="workspace-section" aria-labelledby="home-title">
     <div class="home-heading"><h1 id="home-title">Montar a grade</h1>
       <p>${plan.demo?'Confira os dados do exemplo e gere uma proposta.':'Confira os dados da escola e gere uma proposta.'}</p></div>
@@ -45,7 +46,7 @@ export function homePage(workspace) {
       <p>Você compara antes de aplicar.</p>
     </div>
     <div class="current-grade">
-      <div><h2>Horário atual</h2><p>${waiting}.</p><small>${state}${plan.demo?' · Exemplo fictício':''}</small></div>
+      <div><h2>Horário atual</h2><p>${waiting}.${longest?' Maior intervalo: '+duration(longest)+'.':''}</p><small>${state}${plan.demo?' · Exemplo fictício':''}</small></div>
       <button class="text-button" data-action="window-details">Ver janelas</button>
     </div>
   </section>`;
