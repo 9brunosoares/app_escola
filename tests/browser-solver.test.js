@@ -66,8 +66,8 @@ test('referência aproveita uma solução inicial auditada e melhora a espera',a
   const result=await solveInBrowser(draft,{seconds:1,protectTeachers:true,initialPlacements:placements},load);
   assert.equal(result.before.gapMinutes,730);
   assert.ok(result.after.gapMinutes<=60);
-  assert.deepEqual(windowImpact(result.before),{affected:4,longWindows:4,longest:200});
-  assert.deepEqual(windowImpact(result.after),{affected:0,longWindows:0,longest:20});
+  assert.deepEqual(windowImpact(result.before),{affected:4,longest:200});
+  assert.deepEqual(windowImpact(result.after),{affected:0,longest:20});
 });
 
 test('abertura apresenta a proposta conferida e preserva rascunhos editados',()=>{
@@ -77,8 +77,8 @@ test('abertura apresenta a proposta conferida e preserva rascunhos editados',()=
   const published=openReferenceProposal(workspace,initial);
   assert.equal(published.generationReport.source,'published-reference');
   assert.equal(published.generationReport.after.gapMinutes,60);
-  assert.match(homePage(published),/Janelas de espera<\/dt>\s*<dd><strong>0<\/strong>/);
-  assert.match(homePage(workspace),/Janelas de espera<\/dt>\s*<dd><strong>4<\/strong>/);
+  assert.match(homePage(published),/Janelas de espera<\/dt>\s*<dd><strong>3<\/strong>/);
+  assert.match(homePage(workspace),/Janelas de espera<\/dt>\s*<dd><strong>9<\/strong>/);
   assert.match(homePage(workspace),/Maior período de espera<\/dt>\s*<dd><strong>3h20<\/strong>/);
   assert.equal(published.baseline,workspace.baseline);
   const reopened=validateWorkspace(JSON.parse(JSON.stringify(published)));
@@ -98,5 +98,5 @@ test('a janela longa passa de 60 minutos consecutivos e conta cada pessoa uma ve
     {days:[day(40,40)]},
     {days:[day(61),day(90)]}
   ]};
-  assert.deepEqual(windowImpact(metrics),{affected:1,longWindows:2,longest:90});
+  assert.deepEqual(windowImpact(metrics),{affected:1,longest:90});
 });

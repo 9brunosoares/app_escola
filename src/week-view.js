@@ -20,12 +20,10 @@ export function duration(minutes) {
 }
 
 export function windowImpact(metrics) {
-  const impact = {affected:0, longWindows:0, longest:0};
+  const impact = {affected:0, longest:0};
   for (const person of metrics.people) {
     const windows = person.days.flatMap(day=>day.windows);
-    const longCount=windows.filter(window=>isLongWindow(window.minutes)).length;
-    if (longCount) impact.affected++;
-    impact.longWindows+=longCount;
+    if (windows.some(window=>isLongWindow(window.minutes))) impact.affected++;
     for (const window of windows) impact.longest=Math.max(impact.longest,window.minutes);
   }
   return impact;

@@ -45,8 +45,7 @@ body{background:var(--paper)}.app-shell{max-width:1440px;margin:auto;padding:0 5
   padding:10px 13px; background:#ffffffd9; border:1px solid #cbded4; border-radius:11px;
 }
 .home-metric dt { font-size:.87rem; color:#3d5950; font-weight:600; line-height:1.2 }
-.home-metric dd { margin:0; display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 9px; font-variant-numeric:tabular-nums }
-.home-metric small { color:#4b645a; font-size:.76rem; line-height:1.2 }
+.home-metric dd { margin:0; font-variant-numeric:tabular-nums }
 .home-metric strong { color:#135c47; font-size:2rem; line-height:1; font-weight:720; letter-spacing:-.045em; white-space:nowrap }
 .school-clock {
   position:relative; display:grid; place-items:center; color:#264e46;
@@ -163,9 +162,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible { outline:3px solid #
   .home-impact { grid-column:1 / -1; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px }
   .home-metric { padding:8px; gap:5px }
   .home-metric dt { font-size:.78rem }
-  .home-metric dd { gap:3px 5px }
   .home-metric strong { font-size:1.55rem }
-  .home-metric small { font-size:.69rem }
   .clock-numeral { font-size:.53rem }
   .module-cards { grid-template-columns:1fr; gap:8px }
   .module-card { grid-template-columns:42px minmax(0,1fr) 10px; grid-template-rows:auto auto; column-gap:12px; row-gap:2px; padding:11px 14px; border-radius:13px; min-height:66px; align-content:center }

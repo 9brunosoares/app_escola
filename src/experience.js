@@ -17,10 +17,10 @@ export function overview(plan){
   return {teachers:new Set(plan.shifts.flatMap(s=>s.teachers.map(t=>t.personId||`${s.id}:${t.id}`))).size,classes:plan.classCoverage.length,lessons:plan.teachingLoads.reduce((n,l)=>n+l.lessons,0),subjects:new Set(plan.teachingLoads.map(l=>l.subject?.trim()).filter(Boolean)).size,unknownSubjects:plan.teachingLoads.filter(l=>l.lessons&&!l.subject?.trim()).length,issues:curriculumIssues(plan)};
 }
 
-function impactMetric(label,value,detail='') {
+function impactMetric(label,value) {
   return `<div class="home-metric">
     <dt>${label}</dt>
-    <dd><strong>${value}</strong>${detail?`<small>${detail}</small>`:''}</dd>
+    <dd><strong>${value}</strong></dd>
   </div>`;
 }
 
@@ -36,7 +36,7 @@ export function homePage(workspace) {
     ['loads', 'book', 'Aulas por turma', count.lessons, 'aulas semanais', 'Matérias e carga semanal'],
     ['rules', 'clock', 'Rotina da escola', plan.shifts.length, 'turnos', 'Aulas, intervalos e regras']
   ];
-  const {longWindows,longest}=windowImpact(metrics);
+  const {longest}=windowImpact(metrics);
   return `<section class="workspace-section" aria-labelledby="home-title">
     <div class="home-heading">
       <div class="home-heading-copy"><h1 id="home-title">Montar a grade</h1>
@@ -51,7 +51,7 @@ export function homePage(workspace) {
         </span>
       </span>
       <dl class="home-impact" aria-label="Indicadores da grade atual">
-        ${impactMetric('Janelas de espera',longWindows,'Mais de 1 hora seguida')}
+        ${impactMetric('Janelas de espera',metrics.windowCount)}
         ${impactMetric('Maior período de espera',duration(longest))}
       </dl>
     </div>
