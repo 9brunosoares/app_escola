@@ -141,6 +141,16 @@ export async function solveInBrowser(plan,options,loadHighs,onProgress=()=>{}){
     }catch{/* A solver output is offered only after the independent audit. */}
   };
   if(problem.baselineFeasible)consider(built.original);
+  if(options.initialPlacements){
+    const shiftSlots=new Map(problem.plan.shifts.map(shift=>[shift.id,shift.slots]));
+    const initial=built.assignments.flatMap((assignment,index)=>{
+      const bucket=problem.buckets[assignment.bucket],place=bucket.placements[assignment.placement];
+      const positions=options.initialPlacements[JSON.stringify([bucket.loadId,bucket.length])];
+      const code=place.day*shiftSlots.get(bucket.shiftId)+place.start;
+      return positions?.includes(code)?[index]:[];
+    });
+    consider(initial);
+  }
   try{
     model.options.set({output_flag:false,mip_rel_gap:0});
     model.readModel({format:'lp',data:built.lp});
@@ -156,6 +166,12 @@ export async function solveInBrowser(plan,options,loadHighs,onProgress=()=>{}){
       changeBounds(fixed,pinned,pinned);
       if(best&&ordered.length){
         model.setSolution({indices:ordered.map(e=>e.col),values:ordered.map(e=>Number(current.has(e.index)))});
+      }else if(built.original.length){
+        // After an edit, the old grid can be invalid. Its remaining legal
+        // positions are still useful hints, with every other choice left open.
+        const original=new Set(built.original);
+        const hint=ordered.filter(entry=>original.has(entry.index));
+        model.setSolution({indices:hint.map(entry=>entry.col),values:hint.map(()=>1)});
       }
       model.zeroAllClocks();
       model.options.set('time_limit',seconds);

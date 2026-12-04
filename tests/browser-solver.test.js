@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import load from 'highs';
 import {createWorkspace} from '../src/model.js';
 import {solveInBrowser} from '../src/browser-solver.js';
@@ -53,4 +54,13 @@ test('proteção individual limita a espera de cada professor',async()=>{
   for(const person of result.after.people){
     assert.ok(person.gapMinutes<=result.before.people.find(p=>p.personId===person.personId).gapMinutes);
   }
+});
+
+test('referência aproveita uma solução inicial auditada e melhora a espera',async()=>{
+  const read=name=>JSON.parse(readFileSync(new URL('../src/'+name,import.meta.url),'utf8'));
+  const {draft}=createWorkspace(read('school-seed.json'));
+  const {placements}=read('school-incumbent.json');
+  const result=await solveInBrowser(draft,{seconds:1,protectTeachers:true,initialPlacements:placements},load);
+  assert.equal(result.before.gapMinutes,730);
+  assert.ok(result.after.gapMinutes<=60);
 });
